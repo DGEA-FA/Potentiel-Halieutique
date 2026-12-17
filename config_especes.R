@@ -145,8 +145,7 @@ REGISTRE_ESPECES <- list(
   # Omble de fontaine (Salvelinus fontinalis) — 4 modèles.
   #   Modèle recommandé : Valin 1995 (Saguenay–Lac-Saint-Jean),
   #   suivi en cascade d'Archambault puis Vézina si indisponible.
-  #   (Choix provisoire — rapport préliminaire toujours en attente,
-  #   susceptible d'être révisé.)
+  #   (Choix confirmé le 2026-12-17 : Valin 1995 est le modèle recommandé.)
   #   - omble_valin  : cascade de réductions % sur la base Vézina. Clé nommée
   #       "omble_valin" (et non "valin") pour éviter toute correspondance
   #       partielle avec la clé "valin" du Doré via l'opérateur $ (bug corrigé

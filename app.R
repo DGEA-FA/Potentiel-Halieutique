@@ -224,6 +224,17 @@
 #     Windows ne s'applique bien qu'au texte horizontal). Titres et chiffres
 #     des axes à 13 px dans les trois graphiques (avant : 17,3 et 13,8 px dans
 #     les graphiques ggplot, tailles différentes dans le graphique 2).
+#
+# Révision 2026-12-17 — Q10, réduction de 100 % à l'étape oxygène (omble) :
+#   - calc_valin_vaillancourt_omble() renvoie pct_o2 et une mise en garde
+#     « Rendement nul » quand l'étape oxygène (ou habitat T°/O2 pour
+#     Valin-Gélinas) retranche 100 %. Le 0 est conservé (règle de Valin).
+#   - Carte du quota recommandé : ligne d'avertissement quand Valin 1995 est la
+#     référence et que cette réduction vaut 100 %, sur le modèle de D3
+#     (brochet). Cas trouvés par la campagne du 2026-12-16 : lacs à la Truite
+#     (21432) et Capri (90026), R04. Aucun calcul modifié.
+#   - Version 1.0 datée du 2026-12-17, jour de la publication sur Posit Connect
+#     Cloud (DATE_VERSION_APP).
 # =============================================================================
 
 library(shiny)
@@ -561,7 +572,7 @@ NOM_APP          <- "AquaQuota"
 COULEUR_GRILLE   <- "#CED4DA"
 SOUS_TITRE_APP   <- "Potentiel halieutique des lacs"
 VERSION_APP      <- "1.0"
-DATE_VERSION_APP <- "2026-12-15"
+DATE_VERSION_APP <- "2026-12-17"
 COURRIEL_RETOURS <- "FA.eauxinterieures@environnement.gouv.qc.ca"
 
 # Références affichées dans la page Information (révision 2026-09-29).
@@ -2298,11 +2309,24 @@ calc_valin_vaillancourt_omble <- function(Dmn_seule, grp, pH = NA, o2_pct_reduct
   }
 
   extrap <- note_extrapolation_vezina(Dmn)
+  if (nzchar(extrap)) extrap <- paste0(toupper(substr(extrap, 1, 1)), substring(extrap, 2))
+  # Q10 (2026-12-17) : réduction de 100 % à l'étape oxygène (ou habitat T°/O2
+  # pour Valin-Gélinas). Le 0 est le résultat de la règle de Valin, et non une
+  # donnée manquante : il est conservé, mais signalé. Le message ne suppose
+  # aucune cause (la période du profil attendue par la méthode n'est pas
+  # établie, voir N3) ; il renvoie seulement à la vérification du profil.
+  avert_o2 <- if (!is.na(o2_pct_reduction) && o2_pct_reduction >= 100) {
+    critere <- if (identical(libelle_o2, "oxygène")) "oxygène sous 5 ppm"
+               else paste0(libelle_o2, " inadéquat (T \u2265 18 \u00b0C ou O\u2082 < 5 ppm)")
+    paste0("Rendement nul : ", critere, " sur toute l'épaisseur évaluée (réduction de 100 %). ",
+           "Vérifier la date et les lectures du profil.")
+  } else ""
   # Étape 3 (2026-12-15) : la note est une information (réductions appliquées,
   # T1 et T3) ; l'extrapolation au-delà de 17,4 m passe en mise en garde.
   list(rendement_ha = rendement,
        base_vezina  = round(base$rendement_ha, 3),
        pct_especes  = pct_especes,
+       pct_o2       = if (is.na(o2_pct_reduction)) NA_real_ else o2_pct_reduction,
        note = if (length(notes) > 0)
            paste("Réductions :", paste(notes, collapse = ", "))
          else
@@ -2311,8 +2335,7 @@ calc_valin_vaillancourt_omble <- function(Dmn_seule, grp, pH = NA, o2_pct_reduct
            # explicitement évite que les deux lignes identiques du tableau
            # passent pour une anomalie.
            "Aucune réduction : identique à Vézina 1978",
-       avertissement = if (nzchar(extrap))
-         paste0(toupper(substr(extrap, 1, 1)), substring(extrap, 2)) else "")
+       avertissement = paste(c(avert_o2, extrap)[nzchar(c(avert_o2, extrap))], collapse = " "))
 }
 
 
@@ -6506,7 +6529,17 @@ server <- function(input, output, session) {
         tags$small(class = "kpi-sub d-block fw-bold", style = "color:#8A5A00;",
                    paste0("\u26a0 Grand brochet présent : Valin (1995) retranche 100 % du ",
                           "rendement de base. Rendement nul selon cette méthode ; voir les autres ",
-                          "modèles du tableau à titre de comparaison."))
+                          "modèles du tableau à titre de comparaison.")),
+      # Q10 (2026-12-17) : même traitement que D3 quand l'étape oxygène retranche
+      # 100 % (campagne du 2026-12-16 : lacs à la Truite et Capri, R04). Le 0
+      # est conservé ; aucune cause n'est supposée.
+      if (qb$calc_fait && !is.null(qb$ref_m) && identical(qb$ref_m$cle, "omble_valin") &&
+          isTRUE(results()$omble_valin$pct_o2 >= 100))
+        tags$small(class = "kpi-sub d-block fw-bold", style = "color:#8A5A00;",
+                   paste0("\u26a0 Oxygène sous 5 ppm sur toute l'épaisseur évaluée : Valin (1995) ",
+                          "retranche 100 % du rendement de base. Rendement nul selon cette méthode ; ",
+                          "vérifier la date et les lectures du profil, et voir les autres modèles ",
+                          "du tableau à titre de comparaison."))
     )
   })
 
