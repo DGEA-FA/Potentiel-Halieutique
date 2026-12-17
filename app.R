@@ -83,6 +83,147 @@
 #   données d'exploitation, Achigan), années de la fenêtre affichées, axe des
 #   années automatique, avertissement avant de quitter avec des quotas non
 #   exportés, notes « Indisponible — motif » pour les modèles sans valeur.
+#
+# Révision 2026-12-14 (étape 1 de la mise à jour avant déploiement) :
+#   - Règle des taux : le quota recommandé applique 80 % aux seuls modèles qui
+#     estiment un rendement maximal soutenu théorique (Lester 2021, Lester
+#     2002, Shuter 1998) et 100 % aux rendements empiriques ou tabulés (IME,
+#     Valin, Vézina, Archambault, grilles régionales) et au quota de départ
+#     (Vaillancourt et Boivin 2000). Champ type_valeur du registre,
+#     taux_reco(). Le « pretty good yield » (Hilborn 2010) est défini par
+#     rapport au RMS : il ne s'applique qu'à un RMS. Libellé « Max.
+#     théorique » remplacé par « Rendement de base ».
+#   - Décisions du 2026-10-16 : fenêtre climatique de 10 ans par défaut ;
+#     message quand le brochet annule le rendement de l'omble (Valin) ;
+#     palier ménés/catostomes à 50 % (Valin strict) ; modèles de Valin
+#     renommés « Valin 1995 » (date du document source).
+#   - M1 : épaisseur d'eau sous 5 ppm mesurée en mètres par interpolation
+#     (epaisseur_inadequate()), au lieu du nombre de points d'une grille de
+#     1 m, qui comptait un point de trop (surestimation de la réduction O2).
+#   - V1 : avertissement au-delà de 17,4 m de profondeur moyenne, limite de
+#     l'échantillon de Vézina (1978), pour Vézina, Valin et le code 10/22 de
+#     Vaillancourt et Boivin.
+#
+# Révision 2026-12-14 (b) — étape 2 : modèle Valin-Gélinas (omble), en
+#   comparaison seulement. Cascade de Valin 1995, sauf l'étape de l'oxygène :
+#   épaisseur d'eau qui ne remplit pas les deux critères à la fois (T < 18 °C
+#   ET O2 >= 5 ppm), dans les 10 premiers mètres (règle de profondeur de
+#   Valin). detect_habitat_gelinas(), calc_valin_gelinas_omble(),
+#   habitat_resolved(), champ « T°/O2 : m inadéquats ». Indicateur
+#   comparaison_seulement dans le registre (jamais modèle de référence).
+#
+# Révision 2026-12-15 — étape 3 : interface, textes et constats de la campagne
+#   de tests (60 lacs, R08 et R04).
+#   - Valeurs aberrantes de l'onglet Lacs (detecter_valeurs_aberrantes()) :
+#     superficie et profondeurs faites seulement de 9 (99, 99,9, 999, 999999)
+#     ou nulles ou négatives sont traitées comme manquantes, avec un message
+#     qui renvoie vers IFA. Prof. moyenne >= prof. max : même renvoi.
+#   - Lester 2021 (touladi) : mise en garde sous 50 ha et hors de -5,2 à
+#     +9,4 °C, plages des lacs utilisés par Lester et coll. (2021).
+#   - Notes des modèles : information (note) et mise en garde (avertissement)
+#     séparées ; seul l'avertissement porte le symbole d'alerte (T1, T3).
+#   - Archambault sous 1 ha : note explicite (la table commence à 1 ha).
+#   - U1 : le nom du lac vient du fichier (nom_lac_effectif()), plus du champ
+#     masqué. Bandeau « Traitement en cours » et boutons Calculer grisés
+#     pendant que le serveur travaille.
+#   - Tableau des modèles en deux groupes (référence et replis, comparaison),
+#     ligne du modèle de référence surlignée, fourchette des quotas (C2).
+#   - Légende de la figure limitée aux repères présents (U4).
+#   - Classeurs modèles produits par l'application (C1), fichiers .xls acceptés.
+#   - Libellés, onglets « Rendement et quota » et « Données d'exploitation »,
+#     page Information en six parties, accessibilité (A1 à A3), nom AquaQuota.
+#
+# Révision 2026-12-15 (b) — étape 4 : quota révisé et export.
+#   - Le quota révisé se saisit en kg/an (input$quota_rev_kg, q_rev_rv()). Il
+#     part du quota recommandé, ou du quota enregistré pour ce lac. Le taux
+#     (% du rendement de base) est calculé et affiché en lecture seule, sans
+#     plafond ; mise en garde au-delà de 100 %. Remplace le champ en %.
+#   - Justification facultative (repliée), reprise dans l'export.
+#   - Export : une ligne par lac et par espèce (réenregistrer remplace), avec
+#     les intrants, leurs sources, la date du profil, la fenêtre climatique et
+#     la version ; onglet « Modèles » avec une ligne par quota et par modèle.
+#   - Reprise des quotas d'une session à l'autre : import d'un export
+#     AquaQuota (liste des quotas seulement, pas les champs du panneau).
+#   - Figure « Positionnement des quotas » : étiquettes voisines placées côte
+#     à côte (couloirs_etiquettes() calcule aussi l'ancrage), fond blanc
+#     devant les traits ; bande, axe et traits des modèles en #868E96
+#     (contraste 3,3:1) : la bande pâle était invisible sur certains écrans.
+#   - Quadrillage des trois graphiques de l'onglet Données d'exploitation en
+#     COULEUR_GRILLE (#CED4DA) : le gris par défaut disparaissait sur certains
+#     écrans et au projecteur.
+#   - Extraction climatique : coordonnées du lac déclarées en NAD83
+#     (EPSG:4269) plutôt qu'en WGS84. Le passage WGS84 -> NAD83 demandait à
+#     PROJ de télécharger des grilles de correction (cdn.proj.org) ; sur un
+#     réseau qui bloque ce site, la reprojection ne renvoyait aucun point et
+#     l'extraction échouait (« Extraction impossible »). NAD83 -> Québec
+#     Lambert (EPSG:32198) est une simple conversion, sans grille.
+#
+# Révision 2026-12-15 (c) — commentaires de la rencontre du 15 décembre :
+#   - Point 4 (boucle infinie, onglet Données d'exploitation) : les deux
+#     sélecteurs de fenêtre (tab2_fenetre et kpi_obs_n) étaient des inputs
+#     Shiny synchronisés par updateRadioButtons(). Chaque mise à jour envoyée
+#     au navigateur revenait au serveur comme un nouveau choix ; avec un délai
+#     réseau ou deux clics rapprochés, les réponses se croisaient et la
+#     fenêtre alternait sans fin (5 <-> 10). Les sélecteurs ne sont plus des
+#     inputs liés (selecteur_fenetre()) : un clic envoie l'événement
+#     input$fenetre_choisie, et le serveur coche les deux groupes par un
+#     message (« fenetre_sync ») qui ne déclenche aucun événement en retour.
+#   - Point 1 : « Justification du quota révisé (facultatif) ».
+#   - Q3 (méthode d'épaisseur, Valin et Valin-Gélinas) : COMPTAGE PAR MÈTRE au
+#     lieu de l'interpolation de M1. Chaque lecture vaut l'eau entre la
+#     lecture précédente et elle ; la lecture de 0,5 m sert de surface et ne
+#     compte pas ; fenêtre de 0 à 10 m (ou 0 à prof. max). Reproduit la
+#     pratique des régions (lectures de 1 à 10 m) et le texte de Valin. Sur
+#     R04 et R08, la réduction O2 de Valin augmente de 2,5 points en moyenne
+#     par rapport à l'interpolation. Expliqué dans la page Information.
+#   - Q13 : l'eau sous la dernière lecture n'est pas évaluée ; un message le
+#     signale sous les champs O2 et T°/O2 (texte_non_evalue(),
+#     alerte_non_evalue()).
+#   - Point 2 : « soit X % du modèle <nom du modèle de référence> » sous le
+#     quota révisé ; « Aucun modèle disponible pour ce lac » sans modèle. Un
+#     quota non révisé affiche le taux recommandé exact (l'arrondi du quota
+#     donnait 100,2 % sur de petits lacs).
+#   - Point 3 et Q8 : tableau « Détail par modèle » en un seul groupe
+#     (« Modèles et grilles disponibles ») ; « Méthode régionale » et
+#     « Quota de départ » remplacent « Comparaison » (tableau, page
+#     Information, colonne Rôle de l'export).
+#   - Points 9 et 7 : boutons de l'encadré d'export regroupés à droite et
+#     alignés ; pastille orange « n quotas non exportés » et bouton Exporter
+#     entouré tant que des quotas ne sont pas exportés (cles_non_exportees_rv).
+#     Le texte de la fenêtre du navigateur à la fermeture ne peut pas être
+#     personnalisé.
+#   - Point 10 : tendances des indicateurs toujours calculées sur les 10
+#     dernières années (au moins 6 années de données), peu importe la fenêtre
+#     des moyennes ; aucun symbole sans tendance détectée.
+#   - Point 8 : export en trois onglets. Résumé (partenaires : région,
+#     territoire, espèce, lac, superficie, quota proposé, quota en vigueur,
+#     justification), Détails (toutes les colonnes, plus « Quotas des modèles
+#     (kg/an) ») et Notes. L'onglet Modèles est retiré. La reprise lit
+#     l'onglet Détails, ou l'onglet Quotas des exports antérieurs.
+#   - Point 5 (piste secondaire) : liste des lacs en selectizeInput ; taper un
+#     numéro remplace le lac déjà choisi, et fermer la liste sans choisir le
+#     garde.
+#   - Textes des classeurs IFA simplifiés : seulement le nom du fichier dans
+#     IFA (« RShiny - Potentiel halieutique », « PS_QuotaShiny »).
+#   - Retouches visuelles (Q1 à Q5) : en-tête (titre 26 px, sous-titre 14 px,
+#     onglets d'espèces 14 px) ; boutons d'importation en contour sur toute la
+#     largeur, barre « Fichier importé » cachée après l'importation ; tableau
+#     des modèles (nombres à droite, en-têtes alignés, pastille « recommandé ») ;
+#     textes d'aide à 12,5-13 px ; police de l'interface dans les graphiques.
+#
+# Révision 2026-12-16 — étape 5, graphiques de l'onglet Données d'exploitation
+#   (aucun calcul modifié) :
+#   - Séparateur décimal : virgule et espace des milliers dans les trois
+#     graphiques (layout(separators = ", ") pour les axes et les infobulles
+#     plotly ; fmt_nb() et fmt_int() pour les textes construits dans R :
+#     infobulles du rendement et de la masse, légendes du modèle de référence
+#     et de la masse moyenne). Avant : « 0.5 kg/ha » sur les axes.
+#   - Titres d'axes à l'horizontale, au-dessus des axes (annotations
+#     titre_axe()), au lieu des titres pivotés de 90°. Le texte pivoté
+#     paraissait pixelisé sur un écran à l'échelle 100 % (le lissage de
+#     Windows ne s'applique bien qu'au texte horizontal). Titres et chiffres
+#     des axes à 13 px dans les trois graphiques (avant : 17,3 et 13,8 px dans
+#     les graphiques ggplot, tailles différentes dans le graphique 2).
 # =============================================================================
 
 library(shiny)
@@ -140,8 +281,38 @@ COL <- COULEURS[[ESPECE_ACTIVE]]
 # (Palette ZONES et fonction zone_taux() retirées le 2026-09-29 : plus
 #  utilisées depuis l'abandon de la fourchette colorée.)
 
-# Seuil du rendement recommandé : 80 % du maximum théorique (pretty good yield, Hilborn 2010)
+# Taux du quota recommandé — règle adoptée le 2026-12-14.
+#   - 80 % (PCT_RECOMMANDE) si le modèle estime un rendement maximal soutenu
+#     théorique (type_valeur = "rms") : le « pretty good yield » de Hilborn
+#     (2010) est défini comme au moins 80 % du RMS. Pêcher à ce niveau garde
+#     l'essentiel du rendement en réduisant nettement le risque de
+#     surexploitation.
+#   - 100 % (PCT_RENDEMENT) si le modèle donne un rendement de pêche empirique
+#     ou tabulé (récolte observée ou recommandée, type_valeur = "rendement"),
+#     ou un quota de départ (type_valeur = "quota_depart"). Ces valeurs ne sont
+#     pas des RMS : leur appliquer 80 % retrancherait une marge qu'aucune
+#     source ne prévoit (OMNR 1982 et Vézina 1978 incluent déjà une marge).
+# Les grilles régionales sont des valeurs tabulées : 100 %.
 PCT_RECOMMANDE <- 80L
+PCT_RENDEMENT  <- 100L
+
+#' Taux recommandé (%) d'un modèle du registre
+#' @param modele entrée du registre (config()$modeles[[k]]) ; NULL = grille régionale
+#' @return PCT_RECOMMANDE pour un RMS théorique, PCT_RENDEMENT sinon
+taux_reco <- function(modele) {
+  if (is.null(modele)) return(PCT_RENDEMENT)
+  tv <- modele$type_valeur %||% "rms"   # modèle sans type déclaré : taux prudent
+  if (identical(tv, "rms")) PCT_RECOMMANDE else PCT_RENDEMENT
+}
+
+#' Libellé court de la nature d'un modèle (page Information, infobulles)
+nature_valeur <- function(modele) {
+  switch(modele$type_valeur %||% "rms",
+         rms          = "RMS théorique",
+         rendement    = "rendement empirique",
+         quota_depart = "quota de départ",
+         "RMS théorique")
+}
 
 
 # =============================================================================
@@ -276,7 +447,15 @@ catalogue_rasters <- function(files_tmoy = NULL, files_djc5 = NULL) {
   list(catalogue = cat_df, ignores = ignores)
 }
 
-#' Valeur d'un raster à un point (lat/lon en degrés décimaux, EPSG:4326).
+#' Valeur d'un raster à un point (lat/lon en degrés décimaux, NAD83).
+#' Système des coordonnées (2026-12-15) : le point est déclaré en NAD83
+#' (EPSG:4269), le système de référence des rasters (Québec Lambert,
+#' EPSG:32198). La reprojection est alors une simple conversion, sans grille
+#' de correction. Déclaré en WGS84 (EPSG:4326), le point obligeait PROJ à
+#' télécharger des grilles NAD83(SCRS) sur cdn.proj.org : sur un réseau qui
+#' bloque ce site, project() ne renvoyait aucun point. L'écart WGS84/NAD83
+#' (1 à 2 m au Québec) est négligeable devant les cellules d'environ 10 km,
+#' que les coordonnées d'IFA soient en NAD83 ou en WGS84.
 #' Retourne NA assorti d'un motif plutôt que de lever une erreur : un fichier
 #' illisible, un point hors emprise ou une cellule sans valeur ne doivent pas
 #' interrompre le calcul.
@@ -300,8 +479,12 @@ extraire_valeur_raster <- function(lat, lon, chemin) {
 
     r  <- terra::rast(src)
     pt <- terra::vect(data.frame(x = lon, y = lat), geom = c("x", "y"),
-                      crs = "EPSG:4326")
+                      crs = "EPSG:4269")
     pt <- terra::project(pt, terra::crs(r))
+    # Reprojection sans résultat : motif explicite plutôt qu'une erreur d'indice
+    if (nrow(terra::crds(pt)) == 0)
+      return(list(valeur = NA_real_,
+                  motif = "conversion des coordonnées impossible (PROJ)"))
 
     # Distinguer « hors emprise » de « cellule sans valeur » : les deux donnent
     # NA, mais appellent des corrections différentes de la part de l'utilisateur.
@@ -369,6 +552,18 @@ LIEN_LESTER_SAVI <- ""
 # SharePoint). Laissé vide (""), la page Information n'affiche pas de lien.
 LIEN_GUIDE_UTILISATEUR <- ""
 
+# Identification de l'application (page Information, en-tête). Nom provisoire
+# (décision du 2026-12-15) ; mettre à jour la version et la date à chaque
+# publication sur Posit Connect.
+NOM_APP          <- "AquaQuota"
+# Quadrillage des graphiques (onglet Données d'exploitation) : visible sur les
+# écrans pâles et au projecteur, plus pâle que les séries
+COULEUR_GRILLE   <- "#CED4DA"
+SOUS_TITRE_APP   <- "Potentiel halieutique des lacs"
+VERSION_APP      <- "1.0"
+DATE_VERSION_APP <- "2026-12-15"
+COURRIEL_RETOURS <- "FA.eauxinterieures@environnement.gouv.qc.ca"
+
 # Références affichées dans la page Information (révision 2026-09-29).
 # url = "" : aucun lien affiché (documents internes — ajouter le lien intranet
 # quand il existe). Les liens publics ont été vérifiés le 2026-09-29 ; le DOI de
@@ -396,17 +591,28 @@ REFERENCES <- list(
                       "pour prédire le rendement de la pêche sportive dans les lacs du territoire à ",
                       "accès contrôlé du Québec."),
        url = ""),
-  list(texte = paste0("Valin (1998) et Vaillancourt (1998). Méthode d'évaluation du rendement des ",
-                      "lacs de pêche sportive, Saguenay–Lac-Saint-Jean (omble de fontaine, doré ",
-                      "jaune, touladi)."),
+  list(texte = paste0("Valin (1995). Méthode d'évaluation du rendement des lacs de pêche sportive ",
+                      "adaptée aux espèces et à la région du Saguenay–Lac-Saint-Jean (omble de ",
+                      "fontaine, doré jaune, grand brochet, touladi). Document daté du 19 octobre 1995."),
+       url = ""),
+  list(texte = paste0("Vaillancourt, P.G. (1998). Partie modifiée de la méthode Valin, lacs des ",
+                      "pourvoiries du Saguenay–Lac-Saint-Jean (30 juillet 1998). Source de la borne de ",
+                      "25,9 m de profondeur moyenne."),
+       url = ""),
+  list(texte = paste0("Gélinas, N. Méthode Valin modifiée pour l'omble de fontaine : réduction ",
+                      "selon l'épaisseur d'eau à moins de 18 °C et à au moins 5 ppm d'oxygène. ",
+                      "Méthode régionale non publiée (communication 2026)."),
        url = ""),
   list(texte = paste0("Vaillancourt, P.G. et J. Boivin (2000). Méthodes utilisées pour déterminer ",
                       "les quotas de départ des lacs à omble de fontaine, Saguenay–Lac-Saint-Jean."),
        url = ""),
-  list(texte = paste0("Archambault, J. (1988, 2009), d'après Houde (1982). Table de rendement de ",
-                      "l'omble de fontaine selon la superficie et la compétition."),
+  list(texte = paste0("Archambault, J. (1988, 2009), d'après Houde (1982). Plan de gestion des ",
+                      "pourvoiries : évaluation des potentiels fauniques, pêche (version 2009 V2). Table ",
+                      "de rendement de l'omble de fontaine selon la superficie et la compétition."),
        url = ""),
-  list(texte = "Vézina, R. (1978). Rendement de l'omble de fontaine selon la profondeur moyenne.",
+  list(texte = paste0("Vézina, R. (1978). La profondeur moyenne : un outil pour évaluer le potentiel ",
+                      "des plans d'eau à truite mouchetée pour la pêche sportive. Ministère du Loisir, ",
+                      "de la Chasse et de la Pêche, chapitre 15."),
        url = ""),
   list(texte = paste0("Grilles régionales : DGFa10 (Nord-du-Québec, réserve AMW), DGFa15 ",
                       "(Laurentides) et documents régionaux de la Mauricie."),
@@ -439,6 +645,9 @@ modele_reference <- function(r, cascade, modeles = NULL) {
     # rendement maximal soutenu. Jamais retenus comme reference -- sinon le
     # taux de 80 % s'appliquerait par-dessus un quota deja prudent.
     if (!is.null(modeles) && isTRUE(modeles[[k]]$quota_depart)) next
+    # Modèles de comparaison (ex. Valin-Gélinas, 2026-12-14) : affichés dans
+    # le tableau, jamais retenus comme référence du quota.
+    if (!is.null(modeles) && isTRUE(modeles[[k]]$comparaison_seulement)) next
     res <- r[[k]]
     if (!is.null(res) && ok(res$rendement_ha)) {
       # Repli sur la clé brute si le registre n'est pas fourni : on préfère
@@ -497,6 +706,16 @@ SEUIL_N_PESES      <- 5           # moins de 5 poissons pesés : masse fragile
 SEUIL_O2_MAX       <- 20          # mg/L ; au-delà, sans doute un % de saturation
 SEUIL_COND         <- c(5, 500)   # µS/cm ; plage plausible des lacs du Québec
 PLAGE_LESTER_2021  <- c(0.07, 2.22) # kg/ha/an ; tableau 3 de Lester et coll. (2021)
+# Plages des lacs utilisés par Lester et coll. (2021) pour construire le modèle
+# (vérifié dans le chapitre, 2026-12-15) :
+#   - superficie : 50 ha et plus dans les trois jeux de données (BsM : 50 à
+#     34 518 ha ; lacs à rendement soutenu et enquêtes de pêche : classes à
+#     partir de 50 ha) ;
+#   - T° moyenne de l'air des 19 lacs de calibration du RMS : -5,2 à +9,4 °C.
+# Hors de ces plages, la valeur est une extrapolation : mise en garde, sans
+# blocage. Le sens de l'erreur n'est pas connu (voir avertissement_lester()).
+LESTER_SUP_MIN_HA  <- 50
+LESTER_TAIR_PLAGE  <- c(-5.2, 9.4)
 
 #' @param lf_vec  Longueurs à la fourche (mm) : mesurées, ou converties de la LT
 #' @return        list(value = Linf en mm LF ou NA, n = poissons >= 300 mm LF)
@@ -615,41 +834,153 @@ detect_thermocline_norm <- function(profil, seuil_grad = 1) {
 }
 
 
-#' Detection automatique de la reduction O2 (Omble, methode Valin 1998) --
-#' meme patron que detect_thermocline_norm() : interpolation lineaire sur
-#' grille 1 m (approx()), puis application des regles Valin (bascule <=10 m
-#' / >10 m -- voir calc_reduction_o2_valin()).
-#' @param profil    data.frame(prof_mes, do) -- issu de ifa$profils[[inv_key]]
-#' @param prof_max  Profondeur maximale du lac (m)
-#' @return data.frame(m_sous_5ppm, statut, raison)
-detect_o2_sous_5ppm <- function(profil, prof_max) {
-  vide <- function(raison) {
-    data.frame(m_sous_5ppm = NA_real_, statut = "indisponible", raison = raison,
-               stringsAsFactors = FALSE)
-  }
-
-  if (is.na(prof_max) || prof_max <= 0) return(vide("profondeur maximale manquante"))
-
-  p <- profil %>%
-    filter(!is.na(prof_mes), !is.na(do)) %>%
-    arrange(prof_mes)
-
-  if (nrow(p) < 2L) return(vide("moins de 2 lectures d'oxygène valides"))
+#' Épaisseur (m) d'une couche d'eau qui NE remplit PAS un critère d'habitat.
+#'
+#' Révision 2026-12-15 (c), décision Q3 : COMPTAGE PAR MÈTRE, sans
+#' interpolation. Valin (1995) demande « le nombre de mètres où l'oxygène
+#' dissous est inférieur à 5 ppm » dans les 10 premiers mètres, avec des
+#' exemples en mètres entiers ; les régions comptent les lectures de 1 à
+#' 10 m. Règle retenue :
+#'   - chaque lecture vaut l'eau entre la lecture précédente et elle (« le
+#'     mètre au-dessus d'elle » quand les lectures sont au mètre) ;
+#'   - les lectures de surface (0,5 m ou moins) ne couvrent rien : la
+#'     première lecture plus profonde couvre l'eau depuis 0 m. Une colonne de
+#'     10 m vaut donc 10 lectures (1 à 10 m) et peut être inadéquate sur
+#'     10 m ;
+#'   - une lecture sous z_bas couvre seulement la partie au-dessus de z_bas ;
+#'   - l'eau sous la dernière lecture n'est pas évaluée (décision Q13) : elle
+#'     n'entre pas dans l'épaisseur, et non_evalue la signale.
+#' Avec des lectures irrégulières, la règle reste cohérente : une lecture à
+#' 3 m qui suit une lecture à 1 m vaut 2 m.
+#'
+#' Écart connu par rapport à l'interpolation (méthode du 2026-12-14, R04 et
+#' R08) : chaque tranche prend l'état de sa lecture du BAS. L'oxygène baisse
+#' avec la profondeur, donc le mètre où il passe sous 5 ppm compte en entier
+#' (réduction de Valin plus forte de 2,5 points en moyenne). La température
+#' aussi baisse, donc le mètre où elle passe sous 18 °C compte comme adéquat.
+#' Avantage retenu : le résultat se refait à la main à partir du profil.
+#'
+#' Historique : M1 (2026-12-14) avait remplacé l'ancien comptage, qui
+#' comptait aussi la lecture de 0 ou 0,5 m (6 points pour 5 m), par une
+#' interpolation au centimètre. La règle « lectures de surface exclues »
+#' corrige ce défaut sans interpoler.
+#'
+#' @param profil data.frame(prof_mes, <variables>) déjà agrégé par profondeur
+#' @param vars   noms des colonnes évaluées (ex. "do")
+#' @param ok_fn  fonction(list de vecteurs, un élément par lecture) -> TRUE si
+#'               la lecture remplit le critère d'habitat
+#' @param z_bas  profondeur maximale évaluée (m) : 10, ou la prof. max si le
+#'               lac fait 10 m ou moins
+#' @return list(epaisseur, z_haut, z_bas, non_evalue, statut, raison)
+SURFACE_MAX <- 0.5   # m : lectures « de surface », qui ne couvrent aucune épaisseur
+epaisseur_inadequate <- function(profil, vars, ok_fn, z_bas) {
+  vide <- function(raison) list(epaisseur = NA_real_, z_haut = NA_real_, z_bas = NA_real_,
+                                non_evalue = NA_real_, statut = "indisponible", raison = raison)
+  p <- profil[!is.na(profil$prof_mes), c("prof_mes", vars), drop = FALSE]
+  p <- p[stats::complete.cases(p), , drop = FALSE]
+  p <- p[order(p$prof_mes), , drop = FALSE]
+  if (nrow(p) < 2L) return(vide("moins de 2 lectures valides"))
   if (any(diff(p$prof_mes) <= 0)) return(vide("profondeurs non strictement croissantes"))
 
-  # Grille 1 m, bornee a la limite pertinente (10 m si lac profond selon
-  # Valin, sinon prof_max) ET a la plage reellement couverte par les points
-  # mesures -- ne jamais extrapoler au-dela des donnees disponibles.
-  limite <- min(prof_max, 10)
-  z_min  <- ceiling(min(p$prof_mes))
-  z_max  <- floor(min(max(p$prof_mes), limite))
-  if (z_max < z_min) return(vide("profil ne couvre pas la plage 0-10 m (ou 0-prof_max)"))
+  # Tranche couverte par chaque lecture : de la lecture précédente (ou de la
+  # surface, 0 m, pour la première lecture sous 0,5 m) jusqu'à elle, bornée à
+  # z_bas. Les lectures de surface ont une tranche nulle.
+  z     <- p$prof_mes
+  haut  <- c(0, utils::head(z, -1))          # profondeur de la lecture précédente
+  haut[haut <= SURFACE_MAX] <- 0              # après une lecture de surface : depuis 0 m
+  ep_tr <- pmax(0, pmin(z, z_bas) - pmin(haut, z_bas))
+  ep_tr[z <= SURFACE_MAX] <- 0                # une lecture de surface ne couvre rien
+  if (sum(ep_tr) <= 0) return(vide("aucune lecture sous la surface dans la plage évaluée"))
 
-  z_grid  <- seq(z_min, z_max, by = 1)
-  do_grid <- approx(p$prof_mes, p$do, xout = z_grid)$y
-  m_sous  <- sum(do_grid < 5, na.rm = TRUE)
+  ok <- ok_fn(lapply(stats::setNames(vars, vars), function(v) p[[v]]))
+  fin_eval <- min(max(z), z_bas)
 
-  data.frame(m_sous_5ppm = m_sous, statut = "ok", raison = "", stringsAsFactors = FALSE)
+  list(epaisseur  = round(sum(ep_tr[!ok]), 1),
+       z_haut     = 0, z_bas = fin_eval,
+       non_evalue = round(max(0, z_bas - max(z)), 1),
+       statut = "ok", raison = "")
+}
+
+#' Réduction O2 automatique (Omble, méthode Valin 1995) : épaisseur d'eau
+#' sous 5 ppm dans les 10 premiers mètres (ou 0 à prof. max si le lac fait
+#' 10 m ou moins). Seuil : O2 < 5 ppm inadéquat, 5 ppm pile adéquat (Valin :
+#' « inférieur à 5 ppm »). Conversion en % : calc_reduction_o2_valin().
+#' @param profil    data.frame(prof_mes, do) -- issu de ifa$profils[[inv_key]]
+#' @param prof_max  Profondeur maximale du lac (m)
+#' @return data.frame(m_sous_5ppm, z_haut, z_bas, non_evalue, statut, raison)
+detect_o2_sous_5ppm <- function(profil, prof_max) {
+  vide <- function(raison) {
+    data.frame(m_sous_5ppm = NA_real_, z_haut = NA_real_, z_bas = NA_real_, non_evalue = NA_real_,
+               statut = "indisponible", raison = raison, stringsAsFactors = FALSE)
+  }
+  if (is.na(prof_max) || prof_max <= 0) return(vide("profondeur maximale manquante"))
+  if (!("do" %in% names(profil))) return(vide("aucune lecture d'oxygène"))
+
+  ep <- epaisseur_inadequate(profil, "do", function(v) v$do >= 5, z_bas = min(prof_max, 10))
+  if (ep$statut != "ok")
+    return(vide(sub("lectures valides", "lectures d'oxygène valides", ep$raison)))
+
+  data.frame(m_sous_5ppm = ep$epaisseur, z_haut = ep$z_haut, z_bas = ep$z_bas,
+             non_evalue = ep$non_evalue, statut = "ok", raison = "", stringsAsFactors = FALSE)
+}
+
+#' Habitat thermique et oxygéné (Omble, méthode Valin-Gélinas) : épaisseur
+#' d'eau qui NE remplit PAS les deux critères à la fois, dans les 10 premiers
+#' mètres (ou 0 à prof. max si le lac fait 10 m ou moins).
+#'
+#' Critère d'habitat adéquat (N. Gélinas, méthode régionale non publiée) :
+#' température < 18 °C ET oxygène >= 5 ppm. Une tranche est inadéquate dès
+#' qu'elle échoue à au moins un des deux critères (eau trop chaude, ou trop
+#' pauvre en oxygène). Seuil de l'oxygène : convention de Valin (5 ppm pile
+#' adéquat, décision du 2026-12-14) ; Nathalie Gélinas écrit « O2 > 5 ».
+#'
+#' Les deux variables doivent venir du MÊME profil : les lectures où l'une
+#' manque ne sont pas évaluées, et un profil sans température ou sans
+#' oxygène rend le modèle indisponible (jamais de repli sur l'O2 seul).
+#'
+#' Hypothèse à garder en tête : le critère de 18 °C rend le résultat très
+#' sensible à la date du profil (l'épilimnion dépasse souvent 18 °C en
+#' juillet-août et reste sous 18 °C en juin ou en fin septembre).
+#' @param profil    data.frame(prof_mes, temp, do)
+#' @param prof_max  Profondeur maximale du lac (m)
+#' @return data.frame(m_inadequats, z_haut, z_bas, non_evalue, statut, raison)
+SEUIL_T_GELINAS  <- 18   # °C : adéquat si T < 18
+SEUIL_O2_GELINAS <- 5    # ppm : adéquat si O2 >= 5
+detect_habitat_gelinas <- function(profil, prof_max) {
+  vide <- function(raison) {
+    data.frame(m_inadequats = NA_real_, z_haut = NA_real_, z_bas = NA_real_, non_evalue = NA_real_,
+               statut = "indisponible", raison = raison, stringsAsFactors = FALSE)
+  }
+  if (is.na(prof_max) || prof_max <= 0) return(vide("profondeur maximale manquante"))
+  if (!all(c("temp", "do") %in% names(profil)))
+    return(vide("profil sans température ou sans oxygène"))
+
+  ep <- epaisseur_inadequate(profil, c("temp", "do"),
+                             function(v) v$temp < SEUIL_T_GELINAS & v$do >= SEUIL_O2_GELINAS,
+                             z_bas = min(prof_max, 10))
+  if (ep$statut != "ok")
+    return(vide(sub("lectures valides",
+                    "lectures où la température et l'oxygène sont mesurés ensemble", ep$raison)))
+
+  data.frame(m_inadequats = ep$epaisseur, z_haut = ep$z_haut, z_bas = ep$z_bas,
+             non_evalue = ep$non_evalue, statut = "ok", raison = "", stringsAsFactors = FALSE)
+}
+
+
+#' Q13 (2026-12-15) : partie de la fenêtre sous la dernière lecture, qui n'est
+#' pas évaluée (rien n'est compté, aucune valeur n'est prolongée).
+#' texte_non_evalue() : complément court pour les lignes de source ;
+#' alerte_non_evalue() : mise en garde affichée sous le champ (NULL si rien).
+# Mètres : entier sans décimale (« 6 m »), sinon une décimale (« 2,5 m »)
+fmt_m <- function(x) fmt_nb(x, if (isTRUE(x == round(x))) 0 else 1)
+texte_non_evalue <- function(z_fin, non_evalue) {
+  if (is.null(non_evalue) || length(non_evalue) != 1 || is.na(non_evalue) || non_evalue <= 0) return("")
+  paste0(" ; profil arrêté à ", fmt_m(z_fin), " m, ", fmt_m(non_evalue), " m non évalués")
+}
+alerte_non_evalue <- function(x) {
+  if (is.null(x) || is.null(x$non_evalue) || is.na(x$non_evalue) || x$non_evalue <= 0) return(NULL)
+  paste0("Profil arrêté à ", fmt_m(x$z_bas), " m : ", fmt_m(x$non_evalue),
+         " m non évalués jusqu'au bas de la fenêtre, réduction peut-être sous-estimée.")
 }
 
 
@@ -660,6 +991,49 @@ info_tip <- function(label, texte) {
     texte,
     placement = "top"
   )
+}
+
+#' Q5 (2026-12-15) : police des graphiques plotly = police de l'interface
+#' (Lato, thème flatly), avec des replis courants si elle n'est pas chargée.
+POLICE_GRAPHIQUES <- "Lato, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+
+#' Taille (px) des titres et des chiffres des axes des graphiques plotly
+#' (2026-12-16), identique dans les trois graphiques d'exploitation.
+TAILLE_AXES_GRAPHIQUES <- 13
+
+#' Étiquettes des axes Y des graphiques ggplot convertis par ggplotly
+#' (2026-12-16) : ggplotly transmet les étiquettes déjà écrites par ggplot
+#' (ticktext), que layout(separators) ne reformate pas. Virgule décimale et
+#' espace des milliers (« 0,2 », « 1 200 »).
+etiquettes_fr <- scales::label_number(decimal.mark = ",", big.mark = " ")
+
+#' Titre d'axe horizontal placé au-dessus de l'axe (2026-12-16).
+#' Remplace le titre pivoté de 90° de plotly, qui paraissait pixelisé sur les
+#' écrans à l'échelle 100 % : Windows lisse mal le texte pivoté.
+#' @param texte   libellé (ex. « Rendement (kg/ha) »)
+#' @param cote    "gauche" (axe des Y principal) ou "droite" (axe secondaire)
+#' @param couleur couleur du texte (celle de l'axe dans le graphique 2)
+#' @return une annotation plotly, à passer dans layout(annotations = list(...))
+titre_axe <- function(texte, cote = "gauche", couleur = "#2C3E50") {
+  list(text = texte, showarrow = FALSE,
+       xref = "paper", yref = "paper",
+       x = if (identical(cote, "droite")) 1 else 0,
+       xanchor = if (identical(cote, "droite")) "right" else "left",
+       y = 1, yanchor = "bottom", yshift = 6,
+       font = list(family = POLICE_GRAPHIQUES, size = TAILLE_AXES_GRAPHIQUES,
+                   color = couleur))
+}
+
+#' Sélecteur de fenêtre temporelle (5/10/20 ans) affiché comme des boutons
+#' radio, mais SANS liaison d'input Shiny (point 4, 2026-12-15). La classe
+#' shiny-input-radiogroup est retirée : Shiny ne lit plus la valeur du groupe,
+#' donc recréer le groupe (renderUI) ou le cocher depuis le serveur ne renvoie
+#' rien. Seul un clic de l'utilisateur envoie input$fenetre_choisie (voir le
+#' gestionnaire JavaScript « .fenetre-groupe »). L'id du conteneur est gardé
+#' pour le CSS existant (#kpi_obs_n, #tab2_fenetre).
+selecteur_fenetre <- function(id, choix, selected) {
+  rb <- radioButtons(id, label = NULL, choices = choix, selected = selected, inline = TRUE)
+  htmltools::tagQuery(rb)$removeClass("shiny-input-radiogroup")$addClass("fenetre-groupe")$allTags()
 }
 
 #' Normaliser les noms de colonnes d'un export IFA vers les noms internes
@@ -879,6 +1253,68 @@ nettoyer_na_ifa <- function(df, marqueurs = c("NULL", "null", "NA", "")) {
 #' @return une ligne par nolac ; ue_min = UE de rang le plus élevé du lac ;
 #'   colonnes <variable>_ue pour les variables de VARIABLES_UE_SUIVIES.
 VARIABLES_UE_SUIVIES <- c("sup", "prof_max", "prof_moy", "perimetre", "lat", "lon")
+
+# -----------------------------------------------------------------------------
+# Valeurs aberrantes de l'onglet Lacs (étape 3, 2026-12-15)
+#
+# La campagne de tests a montré que les classeurs IFA inscrivent un code quand
+# une valeur est inconnue : superficie 999999 ou 0 (R04), profondeur moyenne
+# 999 (R04) ou 99,9 (R08). Lus comme des mesures, ces codes donnaient des
+# quotas absurdes (ex. 584 kg/an pour un lac « de 999 999 ha »). D'autres
+# régions peuvent utiliser d'autres codes : la règle est donc générale.
+#
+# Règles (superficie, prof. max, prof. moyenne) :
+#   a) valeur faite seulement de 9, à partir de 99 (99, 99,9, 999, 999999) ;
+#      9 et 9,9 sont exclus parce que ce sont des valeurs réelles courantes ;
+#   b) valeur nulle ou négative.
+# La valeur est alors traitée comme MANQUANTE avant la fusion des UE : si une
+# autre UE du lac a une valeur valide, c'est elle qui est retenue. L'interface
+# signale la valeur ignorée et renvoie vers IFA pour la corriger.
+# Limite connue : un vrai lac de 99 ha ou de 99,9 ha serait aussi signalé
+# (1 cas dans le fichier R08 testé). Le message invite à saisir la valeur.
+# La règle c) (prof. moyenne >= prof. max) est traitée dans msg_morpho : on ne
+# sait pas laquelle des deux valeurs est fausse, les modèles sont bloqués.
+# -----------------------------------------------------------------------------
+VARIABLES_ABERRANTES <- c(sup = "Superficie", prof_max = "Profondeur maximale",
+                          prof_moy = "Profondeur moyenne")
+UNITES_ABERRANTES    <- c(sup = "ha", prof_max = "m", prof_moy = "m")
+
+#' Valeur faite seulement de 9, à partir de 99 (règle a)
+est_code_neuf <- function(x) {
+  x   <- suppressWarnings(as.numeric(x))
+  txt <- trimws(formatC(x, format = "fg", digits = 15))
+  !is.na(x) & grepl("^99+(\\.9+)?$", txt)
+}
+
+#' Remplacer par NA les valeurs aberrantes de l'onglet Lacs (lignes brutes,
+#' AVANT dedup_lacs_par_ue) et tenir le journal des valeurs ignorées.
+#' @return list(lacs = onglet nettoyé, aberrants = data.frame(nolac, ue,
+#'   variable, valeur, motif))
+detecter_valeurs_aberrantes <- function(lacs) {
+  vide <- data.frame(nolac = character(0), ue = character(0), variable = character(0),
+                     valeur = numeric(0), motif = character(0), stringsAsFactors = FALSE)
+  vars <- intersect(names(VARIABLES_ABERRANTES), names(lacs))
+  journal <- lapply(vars, function(v) {
+    x      <- suppressWarnings(as.numeric(lacs[[v]]))
+    code9  <- est_code_neuf(x)
+    nonpos <- !is.na(x) & x <= 0
+    a      <- code9 | nonpos
+    if (!any(a)) return(NULL)
+    data.frame(nolac    = as.character(lacs$nolac[a]),
+               ue       = if ("ue_min" %in% names(lacs)) as.character(lacs$ue_min[a])
+                          else NA_character_,
+               variable = v, valeur = x[a],
+               motif    = ifelse(code9[a], "code", "nulle ou négative"),
+               stringsAsFactors = FALSE)
+  })
+  for (v in vars) {
+    x <- suppressWarnings(as.numeric(lacs[[v]]))
+    x[est_code_neuf(x) | (!is.na(x) & x <= 0)] <- NA_real_
+    lacs[[v]] <- x
+  }
+  journal <- Filter(Negate(is.null), journal)
+  list(lacs = lacs, aberrants = if (length(journal) > 0) do.call(rbind, journal) else vide)
+}
 
 dedup_lacs_par_ue <- function(df_lacs) {
   if (!("nolac" %in% names(df_lacs))) return(df_lacs)
@@ -1183,8 +1619,32 @@ calc_lester_touladi <- function(A, Dmax, Dmn, T_air, Linf, Dth_obs = NA) {
     pVeb         = pVeb,
     S_habitat    = S_habitat,
     Winf         = Winf,
-    note         = ""
+    note         = "",
+    avertissement = avertissement_lester(A, T_air)
   )
+}
+
+#' Mise en garde de plage pour Lester et coll. (2021) — étape 3, 2026-12-15.
+#' Le modèle a été construit avec des lacs de 50 ha et plus, et calibré sur
+#' des lacs dont la T° moyenne de l'air va de -5,2 à +9,4 °C (voir
+#' LESTER_SUP_MIN_HA, LESTER_TAIR_PLAGE). Hors de ces plages, la valeur est
+#' extrapolée. Le SENS de l'erreur n'est pas connu : sous 50 ha, la longueur
+#' asymptotique prédite par la superficie (éq. 1) est petite, ce qui fait
+#' monter B_rms et M, mais une longueur mesurée sur les spécimens du lac ou un
+#' habitat limitant peuvent compenser. Le message ne dit donc pas
+#' « surestimé ».
+#' @return "" si le lac est dans les plages
+avertissement_lester <- function(A, T_air) {
+  msg <- c(
+    if (!is.na(A) && A < LESTER_SUP_MIN_HA)
+      paste0("superficie sous ", LESTER_SUP_MIN_HA, " ha, plus petite que les lacs ",
+             "utilisés par Lester et coll. (2021) : valeur extrapolée"),
+    if (!is.na(T_air) && (T_air < LESTER_TAIR_PLAGE[1] || T_air > LESTER_TAIR_PLAGE[2]))
+      paste0("T° de l'air hors de la plage de calibration (", fmt_nb(LESTER_TAIR_PLAGE[1], 1),
+             " à +", fmt_nb(LESTER_TAIR_PLAGE[2], 1), " °C) : valeur extrapolée"))
+  if (length(msg) == 0) return("")
+  out <- paste(msg, collapse = " ; ")
+  paste0(toupper(substr(out, 1, 1)), substring(out, 2))
 }
 
 
@@ -1369,7 +1829,7 @@ calc_lester_dore <- function(A, Dmax, Dmn, TDS, G, z_sec, Dth_obs = NA, T_air_re
 
 
 # -----------------------------------------------------------------------------
-# Valin / Vaillancourt 1998 — Doré jaune (Saguenay–Lac-Saint-Jean)
+# Valin 1995 — Doré jaune (Saguenay–Lac-Saint-Jean)
 #
 # Rendement = 0,66 × IME^0,466 × 32 % (partition Doré, identique à OMNR 1982
 #   mais référence distincte de M1/IME — coïncidence du partage de partition,
@@ -1427,7 +1887,7 @@ calc_valin_dore <- function(TDS_optionnel, Dmn_optionnel, A_optionnel, Dmax_opti
 
 
 # -----------------------------------------------------------------------------
-# Valin 1998 -- Touladi (Salvelinus namaycush)
+# Valin 1995 -- Touladi (Salvelinus namaycush)
 #
 # Meme derivation Valin que calc_valin_dore() (coefficients IME reajustes
 # 0,66 / 0,466, au lieu des 1,4 / 0,45 du IME/Ryder generique), mais avec la
@@ -1498,6 +1958,27 @@ TABLE_ARCHAMBAULT_SAFO <- data.frame(
 # @param Dmn_seule Profondeur moyenne (m). Nom d'intrant « Dmn_seule » (B8,
 #   2026-09-29) : contrairement à « Dmn », il n'exige pas la profondeur maximale,
 #   que la formule n'utilise pas (voir intrant_valide()).
+#
+# Nature de la valeur (vérifiée dans Vézina 1978, 2026-12-14) : le « rendement
+# optimum » de chaque lac de l'échantillon a été déterminé à partir des
+# statistiques de pêche, par l'effet de la pression de pêche sur le poids moyen
+# des captures, avec une « règle de conservation » (les vrais rendements
+# « pourraient être supérieurs »). C'est un rendement empirique déjà prudent,
+# pas un RMS théorique : taux de 100 % (type_valeur = "rendement").
+# L'exposant 0,2293 reproduit la table de Valin au centième ; Vézina et Valin
+# impriment 0,2294 (écart < 0,1 % sur le rendement).
+#
+# Échantillon de Vézina : profondeurs moyennes de 6 à 57 pi (1,8 à 17,4 m).
+# Au-delà de 17,4 m, la régression est extrapolée (avertissement V1).
+VEZINA_DMN_MAX_ECHANTILLON <- 17.4   # m (57 pi)
+
+note_extrapolation_vezina <- function(Dmn) {
+  if (!is.na(Dmn) && Dmn > VEZINA_DMN_MAX_ECHANTILLON)
+    paste0("prof. moyenne > ", fmt_nb(VEZINA_DMN_MAX_ECHANTILLON, 1),
+           " m : extrapolation de Vézina (1978), dont l'échantillon s'arrête à 17,4 m")
+  else ""
+}
+
 calc_vezina_omble <- function(Dmn_seule) {
   Dmn <- Dmn_seule
   if (is.na(Dmn) || Dmn < 2) return(NULL)
@@ -1507,7 +1988,9 @@ calc_vezina_omble <- function(Dmn_seule) {
   rendement_lbs_acre <- 10^log_rendement_lbs_acre
   MSY <- rendement_lbs_acre * 1.120851
 
-  list(rendement_ha = MSY, note = "")
+  # Étape 3 (2026-12-15) : l'extrapolation est une mise en garde, pas une
+  # information (T1) ; la note reste vide.
+  list(rendement_ha = MSY, note = "", avertissement = note_extrapolation_vezina(Dmn))
 }
 
 
@@ -1617,7 +2100,16 @@ calc_archambault_omble <- function(A, grp) {
   # c) Override piscivores -- prioritaire, toutes superficies
   if (categorie == "piscivores") {
     return(list(rendement_ha = 0.5, categorie = categorie,
-                note = "Association avec doré ou brochet — valeur fixe (Archambault)."))
+                note = "Doré ou brochet présent : valeur fixe", avertissement = ""))
+  }
+
+  # Sous 1 ha (2026-12-15) : la table commence à 1 ha. approx() renvoyait NA
+  # avec la note « Table Archambault < 40 ha », qui ne disait pas pourquoi.
+  if (A < min(TABLE_ARCHAMBAULT_SAFO$superficie_ha)) {
+    return(list(rendement_ha = NA_real_, categorie = categorie,
+                note = paste0("Superficie sous ", min(TABLE_ARCHAMBAULT_SAFO$superficie_ha),
+                              " ha, avant le début de la table d'Archambault (1 à 40 ha) : ",
+                              "modèle indisponible.")))
   }
 
   if (A < 40) {
@@ -1632,7 +2124,7 @@ calc_archambault_omble <- function(A, grp) {
     }
     y <- approx(TABLE_ARCHAMBAULT_SAFO$superficie_ha, TABLE_ARCHAMBAULT_SAFO[[col]], xout = A)$y
     return(list(rendement_ha = y, categorie = categorie,
-                note = paste0("Table Archambault < 40 ha, catégorie \"", categorie, "\".")))
+                note = paste0("Table < 40 ha, ", categorie), avertissement = ""))
   }
 
   # >= 40 ha : formule fermee
@@ -1640,7 +2132,8 @@ calc_archambault_omble <- function(A, grp) {
   pct  <- switch(categorie, allopatrie = 1.00, semotilus = 0.60,
                  catostome = 0.40, perchaude = 0.20)
   list(rendement_ha = base * pct, categorie = categorie,
-       note = paste0("Formule Archambault ≥ 40 ha, catégorie \"", categorie, "\" (", pct * 100, " % du rendement de base)."))
+       note = paste0("Formule \u2265 40 ha, ", categorie, " (", pct * 100, " % du rendement de base)"),
+       avertissement = "")
 }
 
 
@@ -1703,28 +2196,18 @@ calc_pct_reduction_valin <- function(grp) {
 
 
 # -----------------------------------------------------------------------------
-# Valin et Vaillancourt 1998 -- Omble de fontaine (Saguenay - Lac-Saint-Jean)
-#   Sources : Valin.pdf ; Valin_et_Vaillancourt.pdf ("Partie modifiee de la
-#   methode Valin", 30 juillet 1998).
+# Valin 1995 -- Omble de fontaine (Saguenay - Lac-Saint-Jean)
+#   Sources : Valin et Vaillancourt.pdf -- méthode Valin datée du 1995-10-19
+#   (p. 1 à 5) et « Partie modifiée de la méthode Valin » de Vaillancourt
+#   (30 juillet 1998, p. 6 et suivantes).
 #
-#   Methode unique. La version Vaillancourt EST la methode Valin, avec deux
-#   ajustements documentes. Les deux etaient implementees separement et
-#   retournaient exactement le meme nombre pour tout lac de moins de 25,9 m
-#   dont la combinaison d'especes ne declenchait pas le palier
-#   menes/catostomes -- fusionnees ici (2026-09).
-#
-#   Ce qui vient de Vaillancourt plutot que de Valin :
-#     - domaine de validite explicite : prof. moyenne 2,0 a 25,9 m. Vezina
-#       bloque deja sous 2 m ; la borne SUPERIEURE est donc le seul ajout
-#       reel -- au-dela, modele indisponible plutot qu'extrapolation de la
-#       table Vezina.
-#     - palier "menes et/ou catostomes seuls" : plage documentee 50-70 %
-#       ("selon l'importance relative du recrutement ou severite de
-#       l'infestation") au lieu de 50 % fixe.
-#       pct_menes_catostomes = 60 est le MILIEU DE LA PLAGE, pas une valeur
-#       sourcee -- A VALIDER.
-#   Pour retrouver le comportement Valin strict : pct_menes_catostomes = 50
-#   et retrait du test de domaine ci-dessous.
+#   Renommée « Valin 1995 » le 2026-12-14. Des ajustements de Vaillancourt
+#   (1998), seule la borne supérieure de validité reste : prof. moyenne 2,0
+#   à 25,9 m (Vézina bloque déjà sous 2 m). Le palier « ménés et/ou
+#   catostomes seuls » suit Valin strict, 50 % (décision du 2026-10-16 ; la
+#   plage de 50 à 70 % de Vaillancourt n'est plus utilisée). Le −25 % sans
+#   tributaire de Valin est conservé (décision D4) ; les valeurs fixes de
+#   Vaillancourt selon la position du lac ne sont pas appliquées.
 #
 #   Cascade de reductions successives, chacune appliquee au resultat de
 #   l'etape precedente (jamais au rendement de base directement) :
@@ -1738,6 +2221,9 @@ calc_pct_reduction_valin <- function(grp) {
 #        de la source des donnees (saisie manuelle ou profil IFA)
 #     6. Absence tributaire/emissaire permanent : -25 %
 #     7. Camps/chalets : -1 % x (nb chalets / 10 ha)
+#
+#   Grand brochet présent : réduction de 100 %, rendement nul. Le résultat
+#   est conservé tel quel (décision D3) et expliqué sur la carte du quota.
 #
 #   Chaque etape optionnelle (pH, O2, tributaire, chalets) n'est appliquee que
 #   si la donnee correspondante est fournie -- une donnee manquante n'est
@@ -1755,11 +2241,11 @@ calc_pct_reduction_valin <- function(grp) {
 #   Nommee differemment de "A" (Archambault) pour ne PAS etre un intrant
 #   bloquant : le modele reste utilisable sans elle, la reduction chalets est
 #   alors simplement ignoree.
-# @param pct_menes_catostomes % du palier "menes et/ou catostomes seuls"
-#   (plage documentee 50-70, defaut 60 -- non sourcee)
+# @param libelle_o2        Libellé de l'étape O2 dans la note (Valin-Gélinas :
+#   habitat T°/O2)
 calc_valin_vaillancourt_omble <- function(Dmn_seule, grp, pH = NA, o2_pct_reduction = NA,
                                           tributaire_absent = NA, nb_chalets = NA,
-                                          A_optionnel = NA, pct_menes_catostomes = 60) {
+                                          A_optionnel = NA, libelle_o2 = "oxygène") {
   Dmn <- Dmn_seule   # B8 : voir calc_vezina_omble()
 
   if (is.na(Dmn) || Dmn < 2.0 || Dmn > 25.9) {
@@ -1779,20 +2265,12 @@ calc_valin_vaillancourt_omble <- function(Dmn_seule, grp, pH = NA, o2_pct_reduct
                               ") — modèle indisponible.")))
   }
 
-  # calc_pct_reduction_valin() ne retourne 50 que pour la branche
-  # cyprins/catostomes ; le test par valeur identifie donc ce palier sans
-  # ambiguite avec les autres (100, 90, 75, 0).
-  palier_ajustable <- (pct_especes == 50)
-  if (palier_ajustable) pct_especes <- pct_menes_catostomes
-
   rendement <- base$rendement_ha
   notes <- character(0)
 
   rendement <- rendement * (1 - pct_especes / 100)
-  if (palier_ajustable) {
-    notes <- c(notes, paste0("espèces présentes −", pct_especes,
-                             " % (plage documentée 50 à 70 % selon l'importance ",
-                             "relative des ménés/catostomes)"))
+  if (pct_especes >= 100) {
+    notes <- c(notes, "grand brochet présent −100 % (rendement nul selon Valin)")
   } else if (pct_especes > 0) {
     notes <- c(notes, paste0("espèces présentes −", pct_especes, " %"))
   }
@@ -1804,7 +2282,7 @@ calc_valin_vaillancourt_omble <- function(Dmn_seule, grp, pH = NA, o2_pct_reduct
 
   if (!is.na(o2_pct_reduction) && o2_pct_reduction > 0) {
     rendement <- rendement * (1 - o2_pct_reduction / 100)
-    notes <- c(notes, paste0("oxygène −", round(o2_pct_reduction, 1), " %"))
+    notes <- c(notes, paste0(libelle_o2, " −", round(o2_pct_reduction, 1), " %"))
   }
 
   if (!is.na(tributaire_absent) && isTRUE(tributaire_absent)) {
@@ -1819,17 +2297,53 @@ calc_valin_vaillancourt_omble <- function(Dmn_seule, grp, pH = NA, o2_pct_reduct
     notes <- c(notes, paste0("chalets −", round(pct_chalets, 1), " %"))
   }
 
+  extrap <- note_extrapolation_vezina(Dmn)
+  # Étape 3 (2026-12-15) : la note est une information (réductions appliquées,
+  # T1 et T3) ; l'extrapolation au-delà de 17,4 m passe en mise en garde.
   list(rendement_ha = rendement,
        base_vezina  = round(base$rendement_ha, 3),
        pct_especes  = pct_especes,
        note = if (length(notes) > 0)
-                paste("Réductions appliquées :", paste(notes, collapse = ", "))
-              else
-                # Sans aucune réduction, la cascade se réduit à sa base : le
-                # résultat est par construction celui de Vézina 1978. Le dire
-                # explicitement évite que les deux lignes identiques du tableau
-                # passent pour une anomalie.
-                "Aucune réduction applicable — résultat identique à Vézina 1978 (lac allopatrique, sans facteur limitant déclaré).")
+           paste("Réductions :", paste(notes, collapse = ", "))
+         else
+           # Sans aucune réduction, la cascade se réduit à sa base : le
+           # résultat est par construction celui de Vézina 1978. Le dire
+           # explicitement évite que les deux lignes identiques du tableau
+           # passent pour une anomalie.
+           "Aucune réduction : identique à Vézina 1978",
+       avertissement = if (nzchar(extrap))
+         paste0(toupper(substr(extrap, 1, 1)), substring(extrap, 2)) else "")
+}
+
+
+# -----------------------------------------------------------------------------
+# Valin-Gélinas -- Omble de fontaine (méthode régionale non publiée,
+#   N. Gélinas ; ajoutée le 2026-12-14, comparaison seulement)
+#
+#   Identique à Valin 1995 (base Vézina, espèces, pH, tributaire, chalets),
+#   sauf l'étape de l'oxygène : la réduction porte sur l'épaisseur d'eau qui ne
+#   remplit pas les deux critères T < 18 °C ET O2 >= 5 ppm (voir
+#   detect_habitat_gelinas()), convertie en % par la même règle de profondeur
+#   que Valin (calc_reduction_o2_valin()). Elle est donc toujours au moins
+#   égale à la réduction de Valin.
+#
+#   Intrant habitat_pct_reduction OBLIGATOIRE (contrairement à l'O2 de Valin,
+#   facultatif) : sans température et oxygène sur le même profil, le critère
+#   thermique, qui est la raison d'être du modèle, ne peut pas être évalué.
+#   Taux du quota recommandé : 100 % (rendement empirique, comme Valin).
+#   Aucun lac de référence calculé par l'autrice pour l'instant.
+#
+# @param habitat_pct_reduction % à soustraire, calculé en amont
+# -----------------------------------------------------------------------------
+calc_valin_gelinas_omble <- function(Dmn_seule, grp, pH = NA, habitat_pct_reduction,
+                                     tributaire_absent = NA, nb_chalets = NA,
+                                     A_optionnel = NA) {
+  if (is.na(habitat_pct_reduction)) return(NULL)
+  calc_valin_vaillancourt_omble(Dmn_seule = Dmn_seule, grp = grp, pH = pH,
+                                o2_pct_reduction = habitat_pct_reduction,
+                                tributaire_absent = tributaire_absent,
+                                nb_chalets = nb_chalets, A_optionnel = A_optionnel,
+                                libelle_o2 = "habitat T°/O\u2082")
 }
 
 
@@ -1985,16 +2499,18 @@ calc_boivin_vaillancourt_omble <- function(A, grp, tributaire_absent = NA,
   }
 
   base_vezina <- NA_real_
+  info_vz     <- NULL
   if (lig$type == "pct_vezina") {
     # Dmn > 2,5 m ici : calc_vezina_omble() (bloquee sous 2 m) repond toujours.
     vz <- calc_vezina_omble(Dmn_optionnel)
     if (is.null(vz)) return(NULL)
     base_vezina <- vz$rendement_ha
     rendement   <- base_vezina * valeur
-    notes <- c(notes, paste0(round(valeur * 100), " % du rendement Vézina (",
-                             fmt_nb(base_vezina), " kg/ha)"))
+    info_vz <- paste0(round(valeur * 100), " % de Vézina (", fmt_nb(base_vezina), " kg/ha)")
     if (Dmn_optionnel > 25.9)
       notes <- c(notes, "profondeur moyenne > 25,9 m, au-delà du domaine retenu par Vaillancourt 1998")
+    else if (nzchar(note_extrapolation_vezina(Dmn_optionnel)))
+      notes <- c(notes, note_extrapolation_vezina(Dmn_optionnel))
   } else {
     rendement <- valeur
   }
@@ -2004,13 +2520,19 @@ calc_boivin_vaillancourt_omble <- function(A, grp, tributaire_absent = NA,
   if (is.na(tributaire_absent))
     notes <- c(notes, "tributaire/émissaire inconnu — code sans tributaire non évalué")
 
+  # Étape 3 (2026-12-15) : code et base en information ; limites du domaine et
+  # tributaire inconnu en mise en garde (T1).
   list(rendement_ha = rendement,
        code         = code,
        classe       = classe,
        base_vezina  = if (is.na(base_vezina)) NA_real_ else round(base_vezina, 3),
        note = paste0("Code ", code, " (", lig$libelle, ", ",
                      if (classe == "meunier") "avec meunier" else "allopatrie", ")",
-                     if (length(notes) > 0) paste0(" — ", paste(notes, collapse = " ; ")) else ""))
+                     if (!is.null(info_vz)) paste0(" : ", info_vz) else ""),
+       avertissement = if (length(notes) > 0) {
+         a <- paste(notes, collapse = " ; ")
+         paste0(toupper(substr(a, 1, 1)), substring(a, 2))
+       } else "")
 }
 
 
@@ -2229,9 +2751,11 @@ css_minimal <- "
   }
 
   /* ── En-tête pleine largeur ── */
+  /* Q1 (2026-12-15) : titre 26 px, sous-titre 14 px lisible, onglets
+     d'espèces 14 px ; marge verticale réduite pour garder la même hauteur. */
   .app-header {
     background: linear-gradient(135deg, #2C3E50, #3D5166);
-    padding: 18px 28px;
+    padding: 14px 28px;
     display: flex;
     align-items: baseline;
     gap: 14px;
@@ -2239,14 +2763,13 @@ css_minimal <- "
   }
   .app-titre {
     color: white;
-    font-size: 22px;
+    font-size: 26px;
     font-weight: 700;
     margin: 0;
   }
   .app-sous-titre {
-    color: rgba(255,255,255,0.45);
-    font-size: 12px;
-    font-style: italic;
+    color: rgba(255,255,255,0.88);
+    font-size: 14px;
     margin: 0;
   }
 
@@ -2257,8 +2780,10 @@ css_minimal <- "
     display: flex;
   }
   .sp-tab {
-    color: rgba(255,255,255,0.45);
-    font-size: 13px;
+    background: none; border: none; border-top: 3px solid transparent;
+    font-family: inherit;
+    color: rgba(255,255,255,0.75);
+    font-size: 14px;
     font-weight: 500;
     padding: 10px 20px 8px;
     border-bottom: 3px solid transparent;
@@ -2296,7 +2821,19 @@ css_minimal <- "
   .kpi-cellule { display: flex; min-width: 0; }
   .kpi-cellule > .kpi-top-card { width: 100%; padding: 20px 20px; }
   .kpi-3 .quota-hero-val { font-size: 34px; }
-  .statut-enreg { font-size: 12px; color: #5a6b7b; }
+  /* Étape 4 : quota révisé saisi en kg/an */
+  .quota-hero-saisie { display: flex; align-items: baseline; gap: 6px; }
+  .quota-hero-saisie .form-group,
+  .quota-hero-saisie .shiny-input-container { margin-bottom: 0; width: auto !important; }
+  .quota-hero-saisie input { font-size: 26px; font-weight: 700; height: auto;
+                             padding: 2px 8px; width: 140px; }
+  details.justif-quota { margin-top: 6px; font-size: 12.5px; }
+  details.justif-quota summary { cursor: pointer; color: #5F6B77; }
+  details.justif-quota textarea { font-size: 12px; margin-top: 4px; }
+  .export-barre .form-group { margin-bottom: 0; }
+  .export-barre .input-group > input.form-control[readonly] { display: none; }
+  .export-barre .btn-file { background: #fff; border: 1px solid #5F6B77; color: #343A40; }
+  .statut-enreg { font-size: 12.5px; color: #5a6b7b; }
   /* Barre d'export (2026-09 v2) */
   .export-barre { display: flex; justify-content: space-between; align-items: center; gap: 12px;
                   flex-wrap: wrap; background: white; border: 1px solid #dee2e6; border-radius: 8px;
@@ -2304,9 +2841,55 @@ css_minimal <- "
   .export-compte { display: inline-block; min-width: 26px; padding: 2px 8px; margin-right: 8px;
                    border-radius: 12px; background: #2C3E50; color: white; font-weight: 700;
                    font-size: 13px; text-align: center; }
-  .export-texte { font-size: 12.5px; color: #5a6b7b; }
-  .btn-export { font-weight: 600; padding: 6px 16px; }
-  .statut-enreg.perime { color: #A86E08; font-weight: 600; }
+  .export-texte { font-size: 13px; color: #5a6b7b; }
+  .btn-export { font-weight: 600; padding: 6px 16px;
+                 background: #0E7C66; border-color: #0E7C66; color: #fff; }
+  .btn-export:hover, .btn-export:focus { background: #0A6553; border-color: #0A6553; color: #fff; }
+  /* Points 9 et 7 (2026-12-15) : les deux boutons regroupés à droite, même
+     hauteur, alignés au centre ; la barre de progression du fichier, qui
+     décalait « Reprendre » vers le bas, est retirée de la mise en page. */
+  .export-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+                    margin-left: auto; justify-content: flex-end; }
+  .export-actions .shiny-input-container { width: auto; margin-bottom: 0; }
+  .export-actions .shiny-file-input-progress { display: none; }
+  .export-actions .input-group { flex-wrap: nowrap; }
+  .export-barre .btn-file, .export-barre .btn-export { padding: 6px 16px; line-height: 1.5;
+                  font-size: 0.9rem; border-radius: 5px; }
+  /* Rappel des quotas non exportés : pastille orange et bouton entouré */
+  .export-attente { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 10px;
+                    background: #FFF3CD; border: 1px solid #E0A526; color: #6B4600;
+                    font-size: 12px; font-weight: 600; }
+  .btn-export.btn-export-attente { box-shadow: 0 0 0 3px #F0AD4E; }
+  /* A2 (étape 3) : contrastes WCAG AA (4,5:1) */
+  .nav-tabs .nav-link:not(.active) { color: #0E7C66; }
+  /* Q2 (2026-12-15) : bouton d'importation en contour, sur toute la largeur
+     du panneau (argument width de fileInput) et sur une ligne quand la place le
+     permet ; il ne sert qu'une fois et ne doit plus dominer le panneau. */
+  .left-panel .btn-file { background: #fff; border: 1px solid #5F6B77; color: #2C3E50;
+                          white-space: normal; font-weight: 500; }
+  .left-panel .btn-file:hover { background: #EEF1F4; border-color: #4D5762; color: #2C3E50; }
+  /* Barre « Fichier importé » cachée une fois l'importation finie (classe
+     posée par le script des barres de progression) */
+  .left-panel .progress.fichier-termine { display: none; }
+  /* A1 (étape 3) : onglets d'espèces au clavier */
+  .sp-tab:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+  /* Étape 3 : aide des importations, fourchette des modèles, bandeau d'activité */
+  /* Q4 (2026-12-15) : textes d'aide de 11-12 px portés à 12,5-13 px */
+  .aide-fichier { font-size: 12.5px; color: #5F6B77; line-height: 1.35; margin: -2px 0 6px 2px; }
+  .aide-fichier a { color: #1F5F99; }
+  tr.groupe-ligne td { background: #EEF1F4 !important; font-weight: 600; font-size: 11.5px;
+                       color: #343A40; padding: 4px 8px !important; }
+  .fourchette-modeles { font-size: 13px; color: #343A40; background: #F4F6F8;
+                        border-left: 3px solid #5F6B77; padding: 6px 10px; margin: 6px 0; }
+  #bandeau_travail { position: fixed; top: 0; left: 50%; transform: translateX(-50%);
+                     z-index: 2000; background: #2C3E50; color: #fff; font-size: 12.5px;
+                     padding: 6px 16px; border-radius: 0 0 6px 6px; display: none;
+                     box-shadow: 0 2px 6px rgba(0,0,0,0.25); }
+  #bandeau_travail.visible { display: block; }
+  .info-page details > summary { cursor: pointer; font-weight: 600; margin: 8px 0; }
+  .info-encadre { background: #F4F6F8; border-left: 3px solid #5F6B77; padding: 8px 12px;
+                  font-size: 13px; margin: 8px 0 12px; }
+  .statut-enreg.perime { color: #8A5A00; font-weight: 600; }
   @media (max-width: 1100px) { .kpi-top-row.kpi-3 { grid-template-columns: minmax(0,1fr); } }
 
   /* ── Ligne de dérivation du quota : « 80 % de X kg/ha × Y ha » ──
@@ -2380,7 +2963,7 @@ css_minimal <- "
   /* Séparateur de section avec libellé centré */
   .tab2-section-divider {
     display: flex; align-items: center; text-align: center;
-    color: #868e96; font-size: 12px; font-weight: 700;
+    color: #6C757D; font-size: 12px; font-weight: 700;
     text-transform: uppercase; letter-spacing: 0.05em;
     margin: 18px 0 12px;
   }
@@ -2402,7 +2985,7 @@ css_minimal <- "
   }
 
   /* ── Infobulle : pictogramme d'information ── */
-  .info-ic { font-size: 11px; color: #9AA0A6; margin-left: 4px;
+  .info-ic { font-size: 11px; color: #6C757D; margin-left: 4px;
              cursor: help; vertical-align: super; font-weight: 400; }
   .info-ic:hover { color: #4A6FA5; }
 
@@ -2423,12 +3006,21 @@ css_minimal <- "
   /* ── Tableau « Détail par modèle » : en-tête à deux niveaux ── */
   /* En-têtes centrés (les deux rangées), données inchangées */
   table.dataTable thead th { text-align: center !important; vertical-align: middle; }
+  /* Q3 (2026-12-15) : tableau des modèles, en-têtes alignés sur les valeurs */
+  #table_modeles table.dataTable thead th.dt-left  { text-align: left !important; }
+  #table_modeles table.dataTable thead th.dt-right { text-align: right !important; }
+  #table_modeles table.dataTable td.dt-right { text-align: right; padding-right: 18px; }
+  #table_modeles table.dataTable thead th.dt-right { padding-right: 18px; }
+  #table_modeles table.dataTable tbody td:nth-child(2) { min-width: 320px; }
+  .pastille-mod { display: inline-block; white-space: nowrap; margin-left: 6px; padding: 0 7px; border-radius: 9px;
+                  background: #E3EEF9; color: #1F4E79; font-size: 11.5px; font-weight: 600;
+                  line-height: 1.6; vertical-align: 1px; }
   table.dataTable thead th.th-group {
     font-weight: 700; color: #2C3E50;
     border-bottom: 1px solid #dee2e6; font-size: 13px;
   }
   table.dataTable thead th.th-unit {
-    font-weight: 500; color: #868e96;
+    font-weight: 500; color: #6C757D;
     font-size: 11.5px; padding-top: 2px;
   }
   table.dataTable thead th.th-hidden { display: none; }
@@ -2449,7 +3041,7 @@ css_minimal <- "
   /* ── Sous-titres internes de la sidebar ── */
   .sidebar-subtitle {
     font-size: 10.5px; font-weight: 700; text-transform: uppercase;
-    letter-spacing: 0.04em; color: #ADB3BA;
+    letter-spacing: 0.04em; color: #6C757D;
     margin-bottom: 4px;
     display: flex; align-items: center;
   }
@@ -2492,7 +3084,7 @@ css_minimal <- "
   .left-panel .input-group > label.input-group-btn { width: 100%; }
   .left-panel .input-group .btn-file { width: 100%; }
   .file-name-line {
-    font-size: 11px; color: #495057; line-height: 1.35;
+    font-size: 12.5px; color: #495057; line-height: 1.35;
     word-break: break-word; margin: -2px 0 4px 2px;
     display: flex; align-items: baseline; gap: 4px;
   }
@@ -2510,7 +3102,7 @@ css_minimal <- "
     font-size: 15px; font-weight: 600; color: #2C3E50; margin-bottom: 8px;
     display: flex; align-items: baseline; gap: 8px;
   }
-  .bloc-titre-note { font-size: 12px; font-weight: 400; color: #8a96a3; font-style: italic; }
+  .bloc-titre-note { font-size: 12px; font-weight: 400; color: #6C757D; font-style: italic; }
   .consigne { font-size: 13px; color: #495057; line-height: 1.4; margin-bottom: 10px; }
   .grille-2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px 14px; }
   .grille-3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px 10px; }
@@ -2540,28 +3132,28 @@ css_minimal <- "
   .etiquette-champ.avec-choix { margin-bottom: 7px; }
   .etiquette-champ .info-ic { vertical-align: middle; font-size: 12px; margin-left: 5px; }
   /* Ligne de source sous un champ sourcé, et messages de validation */
-  .src-ligne { font-size: 12px; color: #5f6b77; line-height: 1.35; margin-top: 3px; }
+  .src-ligne { font-size: 12.5px; color: #5f6b77; line-height: 1.35; margin-top: 3px; }
   .src-ligne a { color: inherit; text-decoration: underline dotted; cursor: pointer; }
   .src-ligne a:hover { color: #2C3E50; }
-  .msg-var { font-size: 12px; line-height: 1.35; margin-top: 3px; }
+  .msg-var { font-size: 12.5px; line-height: 1.35; margin-top: 3px; }
   /* Pastilles de choix de source (2026-09-30) */
   .src-pastilles { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
-  .src-pastilles .src-texte { font-size: 12px; color: #5f6b77; margin-right: 2px; }
+  .src-pastilles .src-texte { font-size: 12.5px; color: #5f6b77; margin-right: 2px; }
   .pastille { font-size: 11.5px; line-height: 1.5; padding: 0 8px; border-radius: 10px;
               border: 1px solid #c5ced8; color: #4a5663; background: #fff;
               text-decoration: none !important; cursor: pointer; white-space: nowrap; }
   a.pastille:hover { border-color: #2C3E50; color: #2C3E50; }
   .pastille.active { background: var(--bs-primary, #2C3E50); border-color: var(--bs-primary, #2C3E50);
                      color: #fff; cursor: default; }
-  .pastille.inactive { color: #a7b0b9; border-style: dashed; cursor: help; }
-  .pastille-alerte { color: #A86E08; cursor: help; font-size: 13px; margin-left: 2px; }
+  .pastille.inactive { color: #6C757D; border-style: dashed; cursor: help; }
+  .pastille-alerte { color: #8A5A00; cursor: help; font-size: 13px; margin-left: 2px; }
   /* Valeur calculée par une formule (et non mesurée ni saisie) */
   .champ-calcule .form-control { color: #7a8591 !important; font-style: italic; }
   /* Mise en évidence d'un champ atteint par un lien « ↓ » */
   @keyframes flash-champ { 0% { box-shadow: 0 0 0 3px #f0ad4e; } 100% { box-shadow: 0 0 0 0 transparent; } }
   .flash-champ { animation: flash-champ 1.8s ease-out; }
   .msg-danger  { color: #B0453C; }
-  .msg-warning { color: #A86E08; }
+  .msg-warning { color: #8A5A00; }
   .msg-info    { color: #5a6b7b; }
   .lien-discret { font-size: 12.5px; color: #5f6b77; text-decoration: none; }
   .lien-discret:hover { color: #B0453C; }
@@ -2595,7 +3187,7 @@ css_minimal <- "
   .fm-val { position: absolute; top: 50%; margin-top: -8px; font-size: 11.5px; color: #495057;
             white-space: nowrap; z-index: 2; }
   .fm-indispo { position: absolute; left: 6px; top: 50%; margin-top: -8px; font-size: 11.5px;
-                color: #9aa7b2; font-style: italic; }
+                color: #6C757D; font-style: italic; }
   .fm-separateur { height: 0; border-top: 1px dashed #c3c2b7; margin: 3px 0 3px 190px; }
   .fm-axe { height: 22px; }
   .fm-axe .fm-piste { border-top: 1px solid #c3c2b7; }
@@ -2610,12 +3202,13 @@ css_minimal <- "
   .lg-zone  { position: relative; margin: 10px 28px 0; }
   .lg-haut, .lg-bas { position: relative; }
   .lg-etiq  { position: absolute; white-space: nowrap; font-size: 11.5px; line-height: 14px;
-              color: #2C3E50; }
+              color: #2C3E50; z-index: 2; background: #fff; padding: 0 3px; }
   /* Mise en forme uniforme (v4) : nom en gras, valeur et unité en normal */
   .lg-etiq .lg-nom { font-weight: 700; }
   .lg-etiq .lg-val { font-weight: 400; }
-  .lg-lien  { position: absolute; width: 0; }
-  .lg-barre { position: relative; height: 12px; background: #EEF0F2; border-radius: 3px; }
+  .lg-lien  { position: absolute; width: 0; z-index: 1; }
+  .lg-barre { position: relative; height: 12px; background: #E9ECEF; border: 1px solid #868E96;
+              border-radius: 3px; }
   .lg-trait { position: absolute; top: -5px; bottom: -5px; width: 0; }
   .lg-sym   { position: absolute; top: 50%; transform: translate(-50%,-50%); z-index: 3; }
   .lg-sym.ref  { width: 13px; height: 13px; border-radius: 50%; background: #2C3E50; }
@@ -2624,7 +3217,7 @@ css_minimal <- "
   .lg-sym.rec  { width: 0; height: 0; border-left: 7px solid transparent;
                  border-right: 7px solid transparent; border-bottom: 12px solid #2C3E50; }
   .lg-sym.rev  { width: 11px; height: 11px; background: #2C3E50; transform: translate(-50%,-50%) rotate(45deg); }
-  .lg-axe   { position: relative; height: 20px; border-top: 1px solid #c3c2b7; margin-top: 8px; }
+  .lg-axe   { position: relative; height: 20px; border-top: 1px solid #868E96; margin-top: 8px; }
   .lg-tick  { position: absolute; top: 3px; transform: translateX(-50%); font-size: 11px;
               color: #898781; white-space: nowrap; }
   .lg-legende { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11.5px; color: #5a6b7b; }
@@ -2643,7 +3236,7 @@ css_minimal <- "
   .intrants-statut.theo { color: #8a5a00; background: #FFF6E0; }
   .intrants-liste { line-height: 1.55; }
   .intrants-sep   { color: #adb5bd; }
-  .intrants-theo  { color: #A86E08; font-weight: 600; }
+  .intrants-theo  { color: #8A5A00; font-weight: 600; }
   /* Boutons « Masquer » : lien texte, sans la pastille grise que le thème
      donne aux actionButton (2026-09-29) */
   .btn.lien-masquer, .btn.lien-masquer:hover, .btn.lien-masquer:focus {
@@ -2686,6 +3279,43 @@ css_minimal <- "
 # indique la source et offre les autres sources en lien. Taper une valeur
 # bascule automatiquement en saisie manuelle — voir CHAMPS_SOURCES au serveur.
 # =============================================================================
+
+# Choix des espèces présentes, par espèce active (étape 3 : une seule
+# définition, réutilisée pour nommer les espèces cochées dans « Données
+# utilisées »). E6 : l'allopatrie est la première option de l'omble.
+CHOIX_ESPECES <- list(
+  touladi = c("Doré jaune"                   = "dore",
+              "Brochet"                      = "brochet",
+              "Achigan"                      = "achigan",
+              "Omble de fontaine (abondant)" = "omble_dom"),
+  dore    = c("Touladi"                      = "touladi",
+              "Brochet"                      = "brochet",
+              "Achigan"                      = "achigan",
+              "Omble de fontaine (abondant)" = "omble_dom"),
+  omble   = c("Aucune autre espèce (allopatrie)" = "allopatrie",
+              "Achigan"                 = "achigan",
+              "Barbotte brune"          = "barbotte",
+              "Doré jaune"              = "dore",
+              "Grand brochet"           = "brochet",
+              "Moulac/Lacmou"           = "moulac",
+              "Meuniers"                = "meunier",
+              "Mulet à cornes"          = "mulet_cornes",
+              "Mulet perlé"             = "mulet_perle",
+              "Ménés"                   = "menes",
+              "Perchaude"               = "perchaude",
+              "Touladi"                 = "touladi",
+              "Truite arc-en-ciel"      = "arc_en_ciel",
+              "Truite brune"            = "truite_brune")
+)
+
+#' Libellés des espèces cochées (« allopatrie » pour l'omble seul)
+libelles_especes <- function(codes, espece) {
+  ch <- CHOIX_ESPECES[[espece]]
+  if (is.null(ch) || length(codes) == 0) return(character(0))
+  lib <- names(ch)[match(codes, ch)]
+  lib[codes == "allopatrie"] <- "allopatrie"
+  ifelse(is.na(lib), codes, lib)
+}
 
 # Condition JS d'affichage selon l'espèce active
 si_espece <- function(...) {
@@ -2732,10 +3362,14 @@ bloc_donnees_lac_ui <- function() {
                  "données d'exploitation, le cas échéant."))),
 
     # Import — le bouton « Effacer » n'apparaît qu'une fois un fichier chargé
-    fileInput("pothal_file", NULL, accept = c(".xlsx", ".xlsm"),
-              buttonLabel = "Importer le fichier de Potentiel halieutique",
+    fileInput("pothal_file", NULL, accept = c(".xlsx", ".xlsm", ".xls"), width = "100%",
+              buttonLabel = tagList(icon("file-import"),
+                                    "Importer le classeur IFA « RShiny - Potentiel halieutique »"),
               placeholder = ""),
     uiOutput("pothal_file_name"),
+    div(class = "aide-fichier",
+        "Fichier IFA : « RShiny - Potentiel halieutique ». Sans accès à IFA : ",
+        downloadLink("dl_modele_pothal", "télécharger un classeur modèle", .noWS = "after"), "."),
 
     # Fichier chargé : liste déroulante des lacs du fichier
     conditionalPanel("output.pothal_charge && !output.saisie_libre",
@@ -2791,7 +3425,7 @@ bloc_donnees_lac_ui <- function() {
       case_espece(c("touladi", "dore"),
         champ_num("conductivite", "Conductivité (µS/cm)", min = 0, msg = "conductivite")),
       case_espece("touladi",
-        champ_num("linf_manual", "Long. asymp. LT (mm)", min = 0, src = TRUE)),
+        champ_num("linf_manual", "Longueur asymptotique, LT (mm)", min = 0, src = TRUE)),
       case_espece("dore",
         champ_num("secchi", "Secchi (m)", min = 0, msg = "secchi")),
       # Champ « Périmètre (km) » retiré (B10, 2026-09-29) : il n'entrait dans
@@ -2799,7 +3433,17 @@ bloc_donnees_lac_ui <- function() {
       case_espece("omble",
         champ_num("ph_eau", "pH", min = 0, max = 14, step = 0.1, msg = "ph")),
       case_espece("omble",
-        champ_num("o2_metres_sous_5ppm", "O\u2082 : m sous 5 ppm", min = 0, src = TRUE))
+        champ_num("o2_metres_sous_5ppm", "O\u2082 : m sous 5 ppm", min = 0, src = TRUE)),
+      # Valin-Gélinas (2026-12-14) : épaisseur où T >= 18 °C ou O2 < 5 ppm
+      case_espece("omble",
+        champ_num("habitat_m_inadequats",
+                  info_tip("T°/O\u2082 : m inadéquats",
+                           paste0("Modèle Valin-Gélinas : épaisseur d'eau qui ne remplit pas les ",
+                                  "deux critères à la fois (T < 18 °C et O\u2082 \u2265 5 ppm), ",
+                                  "dans les 10 premiers mètres (ou 0 à prof. max). Même profil ",
+                                  "que l'O\u2082. Le critère de 18 °C dépend beaucoup de la date ",
+                                  "du profil : privilégier un profil d'été.")),
+                  min = 0, src = TRUE))
     )
   )
 }
@@ -2825,8 +3469,11 @@ bloc_climat_ui <- function() {
               info_tip("Fenêtre climatique",
                        paste0("Nombre d'années utilisées pour la moyenne, à partir de la ",
                               "plus récente disponible."))),
+          # 10 ans par défaut (décision D2, 2026-10-16) : les modèles de
+          # Lester supposent une moyenne climatique ; une année chaude ou
+          # froide déplacerait le résultat sans que le lac change.
           radioButtons("climat_fenetre", NULL, choices = CLIMAT_FENETRES,
-                       selected = "1", inline = FALSE)
+                       selected = "10", inline = FALSE)
         ),
         div(
           champ_num("T_air", "Temp. moy. de l'air (°C)", src = TRUE),
@@ -2851,43 +3498,21 @@ bloc_especes_ui <- function() {
                      paste0("Ajuste les rendements des modèles régionaux selon la communauté présente."))),
         
         checkboxGroupInput("especes_presentes_touladi", NULL,
-          choices = c("Doré jaune"                    = "dore",
-                      "Brochet"                       = "brochet",
-                      "Achigan"                       = "achigan",
-                      "Omble de fontaine (abondant)" = "omble_dom"),
-          selected = NULL)
+          choices = CHOIX_ESPECES$touladi, selected = NULL)
       ),
       conditionalPanel(si_espece("dore"),
         div(class = "bloc-titre",
             info_tip("Espèces présentes",
                      paste0("Ajuste les rendements des modèles régionaux selon la communauté présente."))),
         checkboxGroupInput("especes_presentes_dore", NULL,
-          choices = c("Touladi"                       = "touladi",
-                      "Brochet"                       = "brochet",
-                      "Achigan"                       = "achigan",
-                      "Omble de fontaine (abondant)" = "omble_dom"),
-          selected = NULL)
+          choices = CHOIX_ESPECES$dore, selected = NULL)
       ),
       conditionalPanel(si_espece("omble"),
         div(class = "bloc-titre",
             info_tip("Espèces présentes",
                      paste0("Ajuste les rendements des modèles selon la communauté présente."))),
         checkboxGroupInput("especes_presentes_omble", NULL,
-          choices = c("Achigan"                 = "achigan",
-                      "Barbotte brune"          = "barbotte",
-                      "Doré jaune"              = "dore",
-                      "Grand brochet"           = "brochet",
-                      "Moulac/Lacmou"           = "moulac",
-                      "Meuniers"                = "meunier",
-                      "Mulet à cornes"          = "mulet_cornes",
-                      "Mulet perlé"             = "mulet_perle",
-                      "Ménés"                   = "menes",
-                      "Perchaude"               = "perchaude",
-                      "Touladi"                 = "touladi",
-                      "Truite arc-en-ciel"      = "arc_en_ciel",
-                      "Truite brune"            = "truite_brune",
-                      "Lac en allopatrie"       = "allopatrie"),
-          selected = NULL),
+          choices = CHOIX_ESPECES$omble, selected = NULL),
         uiOutput("msg_especes_omble")
       )
     ),
@@ -2900,7 +3525,10 @@ bloc_especes_ui <- function() {
           selected = "inconnu", inline = TRUE),
         uiOutput("msg_tributaire"),
         div(class = "grille-2 mt-1",
-          champ_num("nb_chalets_omble", "Nombre de camps/chalets", min = 0)
+          champ_num("nb_chalets_omble",
+                    info_tip("Nombre de camps/chalets",
+                             "Règle de Valin (1995) : -1 % du rendement par chalet par 10 ha."),
+                    min = 0)
         )
       )
     )
@@ -2918,17 +3546,98 @@ bloc_exploitation_ui <- function() {
       case_espece("omble",   champ_num("quota_actuel_omble",   "Quota actuel (kg/an)", min = 0))
     ),
     div(class = "mt-2",
-      fileInput("exploit_file", NULL, accept = c(".xlsx", ".xlsm"),
-                buttonLabel = "Importer les données d'exploitation",
+      fileInput("exploit_file", NULL, accept = c(".xlsx", ".xlsm", ".xls"), width = "100%",
+                buttonLabel = tagList(icon("file-import"), "Importer le classeur IFA « PS_QuotaShiny »"),
                 placeholder = "")
     ),
     uiOutput("exploit_file_name"),
+    div(class = "aide-fichier",
+        "Fichier IFA : « PS_QuotaShiny ». ",
+        downloadLink("dl_modele_exploit", "Classeur modèle", .noWS = "after"), "."),
     conditionalPanel("output.exploit_charge",
       uiOutput("lac_exploit_ui")
     ),
     uiOutput("msg_exploit")
   )
 }
+
+# -- Classeurs modèles (C1, étape 3) ------------------------------------------
+# Produits par l'application avec writexl, pour ceux dont les données ne sont
+# pas dans IFA. En-têtes repris tels quels des classeurs Oracle Discoverer
+# (exemple R08, décembre 2026, y compris « Anné début inventaire ») : ils
+# passent par les mêmes patrons de colonnes que les vrais fichiers
+# (PATRONS_LACS, etc.). Aucune ligne de données : un onglet « Lisez-moi »
+# décrit les colonnes. Le modèle suit donc toujours le code.
+MODELE_POTHAL <- list(
+  Lacs      = c("No UE MIN", "Région administrative", "No plan d'eau fusionné",
+                "Nom plan d'eau fusionné", "Latitude (DD. déc.)", "Longitude (DD. déc.)",
+                "Superficie plan d'eau (ha)", "Prof. max (m)", "Prof. moy (m)", "Périmètre (km)"),
+  Profil    = c("Région administrative", "No plan d'eau fusionné", "Nom plan d'eau fusionné",
+                "Date début (aaaa-mm-jj)", "No inventaire", "No station", "Profondeur (m)",
+                "Température (°C)", "Oxygène (mg/L)", "pH", "Conductivité"),
+  Parametre = c("Région administrative", "No plan d'eau fusionné", "Nom plan d'eau fusionné",
+                "Date", "No station", "Nom paramètre", "Paramètre physico-chimique", "Résultat"),
+  Specimens = c("Région administrative", "No plan d'eau fusionné", "Nom plan d'eau fusionné",
+                "Type de pêche", "Anné début inventaire", "No station", "No spécimen",
+                "Espèce code", "Long. totale max (mm)")
+)
+MODELE_EXPLOIT <- list(
+  Stats_PS = c("Territoire", "No plan d'eau", "Nom plan d'eau", "Année",
+               "Type de pêche sportive", "Type de récolte", "Espèce code", "Nombre capturés",
+               "Nombre pesés", "Masse mesurée (kg)", "Effort total (j-p)")
+)
+
+#' Onglets vides d'un classeur modèle (une colonne texte par en-tête)
+onglets_vides <- function(modele) {
+  lapply(modele, function(cols)
+    as.data.frame(setNames(rep(list(character(0)), length(cols)), cols),
+                  check.names = FALSE, stringsAsFactors = FALSE))
+}
+
+LISEZ_MOI_POTHAL <- data.frame(check.names = FALSE, stringsAsFactors = FALSE,
+  Onglet = c("Lacs", "Lacs", "Lacs", "Lacs", "Lacs", "Lacs", "Lacs",
+             "Profil", "Profil", "Profil", "Parametre", "Parametre", "Specimens", "Specimens",
+             "Tous", "Tous", "Tous"),
+  Colonne = c("No plan d'eau fusionné", "Nom plan d'eau fusionné", "Superficie plan d'eau (ha)",
+              "Prof. max (m) et Prof. moy (m)", "Latitude et Longitude (DD. déc.)", "No UE MIN",
+              "Périmètre (km)",
+              "Date, No inventaire, No station", "Profondeur (m)",
+              "Température (°C), Oxygène (mg/L), pH, Conductivité",
+              "Paramètre physico-chimique", "Résultat",
+              "Espèce code", "Long. totale max (mm)",
+              "Valeurs manquantes", "Valeurs codées", "Noms de colonnes"),
+  Obligatoire = c("Oui", "Non (recommandé)", "Oui", "Oui", "Non", "Non", "Non",
+                  "Non (requis pour un profil)", "Non (requis pour un profil)", "Non", "Non", "Non",
+                  "Non", "Non", "", "", ""),
+  Contenu = c(
+    "Numéro du lac, le même dans les quatre onglets et dans le classeur d'exploitation.",
+    "Nom affiché dans la liste des lacs et repris dans l'export.",
+    "Superficie en hectares.",
+    "Profondeurs en mètres. La profondeur moyenne doit être plus petite que la maximale.",
+    "Degrés décimaux. Servent à extraire la T° de l'air et les degrés-jours (Info-Climat).",
+    "Unité d'évaluation (ex. 08-00727-IPE). Plusieurs lignes par lac : IPE d'abord, puis OG, puis les autres.",
+    "Lu mais inutilisé.",
+    "Une série de mesures par date, inventaire et station.",
+    "Profondeur de chaque mesure du profil.",
+    "Mesures du profil. Température et oxygène servent à la thermocline, à l'O2 et au critère T°/O2.",
+    "Code du paramètre : CD (conductivité), TR (transparence, Secchi), PH (pH).",
+    "Valeur du paramètre.",
+    "Code d'espèce IFA : SANA (touladi), SAVI (doré jaune), SAFO (omble de fontaine).",
+    "Longueur totale en millimètres, pour la longueur asymptotique du touladi.",
+    "Cellule vide, NULL, ou « - » dans Specimens.",
+    "Superficie ou profondeur faite seulement de 9 (99, 99,9, 999, 999999), nulle ou négative : ignorée par l'application.",
+    "Reconnus par mots-clés, sans égard aux majuscules. Garder les en-têtes du modèle."))
+
+LISEZ_MOI_EXPLOIT <- data.frame(check.names = FALSE, stringsAsFactors = FALSE,
+  Colonne = c("No plan d'eau", "Année", "Espèce code", "Nombre capturés", "Nombre pesés",
+              "Masse mesurée (kg)", "Effort total (j-p)",
+              "Territoire, Nom plan d'eau, Type de pêche sportive, Type de récolte"),
+  Obligatoire = c("Oui", "Oui", "Oui", "Oui", "Oui", "Oui", "Oui", "Non"),
+  Contenu = c("Numéro du lac, le même que dans le classeur RShiny - Potentiel halieutique.",
+              "Saison de pêche.", "SANA, SAVI ou SAFO.", "Poissons capturés.",
+              "Poissons pesés (sert à la masse moyenne).", "Masse totale des poissons pesés.",
+              "Effort en jours-pêcheurs.",
+              "Lues si présentes. Plusieurs lignes par lac, année et espèce sont additionnées."))
 
 # -- Page Information (allégée 2026-09-29) ------------------------------------
 # Construite à partir du registre (REGISTRE_ESPECES, MODELES_REGIONAUX) pour
@@ -2947,6 +3656,7 @@ LIBELLES_INTRANTS <- c(
   TDS = "Conductivité (convertie en SDT)", G = "Degrés-jours > 5 °C (DJC5)",
   z_sec = "Secchi", grp = "Espèces présentes", pH = "pH",
   o2_pct_reduction = "O\u2082 (m sous 5 ppm)", tributaire_absent = "Tributaire/émissaire",
+  habitat_pct_reduction = "Température et O\u2082 du même profil (m inadéquats)",
   nb_chalets = "Nombre de camps/chalets", A_optionnel = "Superficie (raffinement chalets)",
   Dmn_optionnel = "Prof. moyenne (facultative)", Dmax_optionnel = "Prof. max (contrôle, facultative)"
 )
@@ -2968,84 +3678,173 @@ page_information_ui <- function() {
     casc <- esp$cascade_reference
     lignes <- lapply(casc, function(k) {
       m    <- esp$modeles[[k]]
-      role <- if (isTRUE(m$quota_depart)) "Comparaison — quota de départ (hors cascade)"
-              else if (k == casc[1]) "Recommandé"
-              else paste0("Repli n\u00b0 ", which(casc == k) - 1)
+      # Numéro de repli compté parmi les seuls modèles de la cascade
+      casc_ref <- casc[!vapply(casc, function(x)
+        isTRUE(esp$modeles[[x]]$quota_depart) || isTRUE(esp$modeles[[x]]$comparaison_seulement),
+        logical(1))]
+      # Q8 (2026-12-15) : rôle nommé selon la nature du modèle, et non
+      # « Comparaison » : ces modèles peuvent guider le quota révisé.
+      role <- if (isTRUE(m$quota_depart)) "Quota de départ (hors cascade)"
+              else if (isTRUE(m$comparaison_seulement)) "Méthode régionale (hors cascade)"
+              else if (k == casc_ref[1]) "Recommandé"
+              else paste0("Repli n\u00b0 ", which(casc_ref == k) - 1)
       intr <- unname(ifelse(m$intrants %in% names(LIBELLES_INTRANTS),
                             LIBELLES_INTRANTS[m$intrants], m$intrants))
-      list(m$nom, role, paste(intr, collapse = ", "))
+      list(m$nom, role, paste0(taux_reco(m), " % (", nature_valeur(m), ")"),
+           paste(intr, collapse = ", "))
     })
     regs <- MODELES_REGIONAUX[[cle]]
     noms_regs <- if (!is.null(regs)) unique(vapply(regs, `[[`, character(1), "nom")) else character(0)
     tagList(
       tags$h6(class = "mt-3", esp$nom),
-      tableau(c("Modèle", "Rôle", "Données utilisées"), lignes),
+      tableau(c("Modèle", "Rôle", "Taux du quota recommandé", "Données utilisées"), lignes),
       if (length(noms_regs) > 0)
         tags$p(class = "small text-muted",
-               paste0("Grilles régionales affichées à titre de comparaison : ",
-                      paste(noms_regs, collapse = ", "), "."))
+               paste0("Grilles régionales (méthodes régionales, hors cascade, taux de ",
+                      PCT_RENDEMENT, " %) : ", paste(noms_regs, collapse = ", "), "."))
     )
   }
 
+  # Structure en six parties (I2, étape 3) : à quoi sert l'outil, démarrage,
+  # modèles par espèce, détails des calculs (repliés), fichiers, références.
   div(class = "info-page",
+    tags$h5("À quoi sert l'outil"),
     tags$p(class = "small",
-           "Cet outil estime le rendement maximal théorique d'un lac (kg/ha/an) selon plusieurs ",
-           "modèles publiés, puis en déduit un quota (kg/an). Le mode d'emploi détaillé est dans le ",
-           "guide d'utilisation",
-           if (nzchar(LIEN_GUIDE_UTILISATEUR))
-             tagList(" (", lien(LIEN_GUIDE_UTILISATEUR, "ouvrir le guide"), ")."),
-           if (!nzchar(LIEN_GUIDE_UTILISATEUR)) "."),
+           paste0(NOM_APP, " estime le rendement de pêche d'un lac (kg/ha/an) selon plusieurs ",
+                  "modèles publiés ou régionaux, puis en déduit un quota recommandé (kg/an). Selon le ",
+                  "modèle, ce rendement est un maximum théorique (rendement maximal soutenu, RMS) ou ",
+                  "un rendement de pêche observé ou recommandé. Le taux du quota en tient compte.")),
+    tags$p(class = "small",
+           paste0("Pour un RMS théorique (Lester et coll. 2021, Lester et coll. 2002, Shuter et ",
+                  "coll. 1998), le quota recommandé vaut ", PCT_RECOMMANDE, " % du RMS. Ce taux ",
+                  "vient du « pretty good yield » de Hilborn (2010), défini comme au moins 80 % du ",
+                  "RMS : ce niveau de rendement s'obtient sur une large plage de tailles de ",
+                  "population, ce qui laisse une marge contre la surexploitation. Pour les autres ",
+                  "modèles, le taux est de ", PCT_RENDEMENT, " %, parce que leur valeur est déjà un ",
+                  "rendement observé ou recommandé, et non un maximum.")),
+    div(class = "info-encadre",
+        tags$strong("Mise en garde. "),
+        paste0("Les modèles donnent un point de départ. Quand un lac a des statistiques de ",
+               "récolte fiables sur plusieurs années, elles priment sur le calcul théorique.")),
 
-    tags$h5("Modèles par espèce"),
+    tags$h5(class = "mt-4", "Démarrer en cinq étapes"),
+    tags$ol(class = "small",
+      tags$li("Importer le classeur IFA « RShiny - Potentiel halieutique » de la région, ou saisir ",
+              "les données du lac à la main."),
+      tags$li("Choisir l'espèce dans la barre du haut, puis le lac dans la liste."),
+      tags$li("Vérifier les champs : une valeur en gris italique vient d'une formule, un message ",
+              "orange signale une donnée à vérifier. Cocher les espèces présentes."),
+      tags$li("Calculer, puis lire le quota recommandé et le tableau des modèles."),
+      tags$li("Réviser le quota au besoin, cliquer sur « Enregistrer ce quota », puis exporter ",
+              "les quotas enregistrés (Excel) avant de quitter : la session ne garde rien.")),
+    tags$p(class = "small",
+           if (nzchar(LIEN_GUIDE_UTILISATEUR))
+             tagList("Le mode d'emploi détaillé est dans le guide d'utilisation (",
+                     lien(LIEN_GUIDE_UTILISATEUR, "ouvrir le guide"), ").")
+           else "Le mode d'emploi détaillé sera dans le guide d'utilisation."),
+
+    tags$h5(class = "mt-4", "Modèles par espèce"),
     tags$p(class = "small",
            paste0("Le premier modèle de chaque espèce est le modèle recommandé. S'il est ",
                   "indisponible (donnée obligatoire manquante), le suivant dans l'ordre ",
-                  "ci-dessous sert de référence au quota.")),
+                  "ci-dessous sert de référence au quota. Les méthodes régionales et les ",
+                  "quotas de départ ne deviennent jamais la référence d'office, mais le ",
+                  "quota révisé peut s'appuyer sur eux.")),
     lapply(ESPECES_ORDRE, bloc_espece),
 
-    tags$h5(class = "mt-4", "Règles de calcul essentielles"),
+    tags$details(class = "mt-4",
+      tags$summary("Détails des calculs"),
     tags$ul(class = "small",
-      tags$li(paste0("Quota (kg/an) = taux × rendement maximal théorique du modèle de référence ",
-                     "(kg/ha) × superficie. Quota recommandé : taux fixe de ", PCT_RECOMMANDE,
-                     " % (« pretty good yield », Hilborn 2010). Quota révisé : taux choisi par ",
-                     "le biologiste.")),
-      tags$li(paste0("Longueur asymptotique (Touladi) : moyenne des 10 % plus grands poissons de ",
-                     "300 mm et plus en longueur à la fourche (Lester et coll. 2021) ; à défaut, ",
-                     "formule de Lester selon la superficie. L'interface affiche la longueur totale.")),
-      tags$li(paste0("Thermocline : bas du métalimnion (gradient ≥ 1 °C/m) sur le profil de ",
-                     "l'inventaire choisi (station la plus profonde, au moins 5 mesures). Sur les ",
-                     "profils de juillet-août, cette valeur est au niveau de la formule de Shuter et ",
-                     "coll. (1983) sur laquelle les modèles de Lester sont calibrés, contrairement à ",
-                     "la profondeur du gradient maximal (25 à 35 % moins profonde). Sinon, ou au ",
-                     "choix, valeur théorique de Shuter et coll. (1983) (Lester et coll. 2021, ",
-                     "éq. 33), qui demande la T° de l'air. Privilégier un profil de fin d'été. ",
-                     "La médiane des profils d'août-septembre du lac (dès 2 profils) peut aussi ",
-                     "être choisie : elle est plus fiable qu'un profil unique.")),
-      tags$li(paste0("Conductivité et pH : mesure la plus récente entre les onglets Parametre et ",
-                     "Profil (lecture la plus proche de 5 m). Secchi : onglet Parametre. ",
-                     "SDT = conductivité × 0,666.")),
-      tags$li(paste0("Morphométrie : UE « IPE » en priorité, puis « OG », puis les autres UE. ",
-                     "T° de l'air et DJC5 : grilles Info-Climat (Québec seulement), au point du lac."))
+        tags$li(paste0("Quota (kg/an) = taux × rendement de base du modèle de référence ",
+                       "(kg/ha) × superficie. Quota révisé : saisi en kg/an par le biologiste ; ",
+                       "le taux affiché en découle (% du rendement de base du modèle de référence).")),
+        tags$li(paste0("Taux du quota recommandé : ", PCT_RECOMMANDE, " % pour les modèles qui ",
+                       "estiment un rendement maximal soutenu (RMS) théorique : Lester et coll. 2021, ",
+                       "Lester et coll. 2002, Shuter et coll. 1998. Le « pretty good yield » ",
+                       "(Hilborn 2010) est défini comme au moins 80 % du RMS. ", PCT_RENDEMENT,
+                       " % pour les autres : leurs valeurs sont des rendements de pêche observés ou ",
+                       "recommandés (IME, Valin, Vézina, Archambault, grilles régionales) ou un ",
+                       "quota de départ (Vaillancourt et Boivin 2000), et non des RMS.")),
+        tags$li(paste0("Omble de fontaine : la base de Vézina (1978) provient de lacs de 1,8 à ",
+                       "17,4 m de profondeur moyenne. Au-delà de 17,4 m (jusqu'à 25,9 m, borne de ",
+                       "Vaillancourt 1998), le rendement est une extrapolation.")),
+        # Q3 et Q13 (2026-12-15) : règle de comptage par mètre
+        tags$li(paste0("Oxygène (Valin 1995) et habitat T°/O\u2082 (Valin-Gélinas, omble) : ",
+                       "épaisseur comptée par mètre, sans interpolation, dans les 10 premiers ",
+                       "mètres (ou de 0 à la prof. max si le lac fait 10 m ou moins). Chaque lecture ",
+                       "vaut l'eau entre la lecture précédente et elle : avec des lectures au mètre, ",
+                       "on compte les lectures de 1 à 10 m qui ne remplissent pas le critère. La ",
+                       "lecture de 0,5 m sert de surface et ne compte pas. L'eau sous la dernière ",
+                       "lecture n'est pas évaluée et un message le signale. Exemple de Valin : lac de ",
+                       "5 m, lectures sous 5 ppm à 4 et 5 m, donc 2 m et une réduction de 40 %. Lac de ",
+                       "plus de 10 m : 10 % de réduction par mètre compté.")),
+        tags$li(paste0("Longueur asymptotique (Touladi) : moyenne des 10 % plus grands poissons de ",
+                       "300 mm et plus en longueur à la fourche (Lester et coll. 2021) ; à défaut, ",
+                       "formule de Lester selon la superficie. L'interface affiche la longueur totale.")),
+        tags$li(paste0("Thermocline : bas du métalimnion (gradient ≥ 1 °C/m) sur le profil de ",
+                       "l'inventaire choisi (station la plus profonde, au moins 5 mesures). Sur les ",
+                       "profils de juillet-août, cette valeur est au niveau de la formule de Shuter et ",
+                       "coll. (1983) sur laquelle les modèles de Lester sont calibrés, contrairement à ",
+                       "la profondeur du gradient maximal (25 à 35 % moins profonde). Sinon, ou au ",
+                       "choix, valeur théorique de Shuter et coll. (1983) (Lester et coll. 2021, ",
+                       "éq. 33), qui demande la T° de l'air. Privilégier un profil de fin d'été. ",
+                       "La médiane des profils d'août-septembre du lac (dès 2 profils) peut aussi ",
+                       "être choisie : elle est plus fiable qu'un profil unique.")),
+        tags$li(paste0("Conductivité et pH : mesure la plus récente entre les onglets Parametre et ",
+                       "Profil (lecture la plus proche de 5 m). Secchi : onglet Parametre. ",
+                       "SDT = conductivité × 0,666.")),
+        tags$li(paste0("Morphométrie : UE « IPE » en priorité, puis « OG », puis les autres UE. ",
+                       "T° de l'air et DJC5 : grilles Info-Climat (Québec seulement), au point du lac.")),
+        tags$li(paste0("Valeurs aberrantes de l'onglet Lacs : une superficie ou une profondeur ",
+                       "faite seulement de 9 (99, 99,9, 999, 999999), nulle ou négative est ",
+                       "traitée comme manquante. Un message renvoie vers IFA pour la corriger.")),
+        tags$li(paste0("Lester et coll. (2021) : le modèle a été construit avec des lacs de ",
+                       LESTER_SUP_MIN_HA, " ha et plus, et calibré sur des lacs dont la T° moyenne ",
+                       "de l'air va de -5,2 à +9,4 °C. Hors de ces plages, la valeur est ",
+                       "extrapolée et le tableau le signale. Sous ", LESTER_SUP_MIN_HA, " ha, ",
+                       "sans spécimens mesurés, la longueur asymptotique est prédite par la ",
+                       "superficie : elle est petite, ce qui fait monter le rendement. Le sens de ",
+                       "l'erreur n'est toutefois pas connu."))),
+      tags$p(class = "small mb-1", tags$strong("Pourquoi les modèles divergent")),
+      tags$p(class = "small",
+             paste0("Les modèles ne mesurent pas la même chose. Lester et coll. (2021) part de ",
+                    "l'habitat d'eau froide et de la taille des poissons. L'IME et Shuter partent ",
+                    "de la productivité du lac (conductivité, profondeur, superficie), sans tenir ",
+                    "compte de l'habitat thermique. Exemple du lac Dasserat (touladi), avec une ",
+                    "T° de l'air fixée à 2 °C pour l'illustration : Lester donne 0,24 kg/ha, l'IME ",
+                    "0,73 et Shuter 0,82. Seulement 13,5 % du volume du lac est sous la ",
+                    "thermocline, et l'indice d'habitat de Lester vaut 0,27 : le modèle réduit le ",
+                    "rendement en conséquence. Lester réagit aussi à la T° de l'air : 0,37 kg/ha ",
+                    "à 0 °C et 0,13 kg/ha à 4 °C pour ce lac."))
     ),
 
     tags$h5(class = "mt-4", "Fichiers d'importation"),
     tableau(c("Fichier", "Contenu attendu"), list(
-      list("Potentiel halieutique (.xlsx, .xlsm)",
+      list("Classeur IFA « RShiny - Potentiel halieutique » (.xlsx, .xlsm, .xls)",
            paste0("Quatre onglets : Lacs (no et nom du plan d'eau, superficie, prof. max, ",
                   "prof. moy., coordonnées), Profil (profils de température et d'oxygène), ",
                   "Parametre (codes CD, TR, PH), Specimens (longueurs des poissons). ",
                   "Valeurs manquantes : NULL, ou « - » dans Specimens.")),
-      list("Données d'exploitation (.xlsx, .xlsm)",
+      list("Classeur IFA « PS_QuotaShiny » (.xlsx, .xlsm, .xls)",
            paste0("No plan d'eau, Année, Espèce code, Nombre capturés, Nombre pesés, ",
                   "Masse mesurée (kg), Effort total (j-p)."))
     )),
     tags$p(class = "small text-muted",
-           "Les colonnes sont reconnues par leur nom, sans égard aux majuscules ni aux accents."),
+           "Fichiers IFA du même nom, enregistrés en Excel. Les colonnes sont reconnues par leur nom, sans égard aux majuscules ",
+           "ni aux accents. Classeurs modèles : ",
+           downloadLink("dl_modele_pothal_info", "RShiny - Potentiel halieutique"), " et ",
+           downloadLink("dl_modele_exploit_info", "PS_QuotaShiny", .noWS = "after"), "."),
 
     tags$h5(class = "mt-4", "Références"),
     tags$ul(class = "small",
       lapply(REFERENCES, function(r)
-        tags$li(r$texte, if (nzchar(r$url)) tagList(" ", lien(r$url)))))
+        tags$li(r$texte, if (nzchar(r$url)) tagList(" ", lien(r$url))))),
+
+    tags$h5(class = "mt-4", "Version et contact"),
+    tags$p(class = "small",
+           paste0(NOM_APP, ", version ", VERSION_APP, " (", DATE_VERSION_APP, "). "),
+           "Commentaires et problèmes : ",
+           tags$a(href = paste0("mailto:", COURRIEL_RETOURS), COURRIEL_RETOURS, .noWS = "after"), ".")
   )
 }
 
@@ -3054,6 +3853,8 @@ page_information_ui <- function() {
 # =============================================================================
 ui <- fluidPage(
   theme    = theme_app,
+  lang     = "fr",                                     # A3 (étape 3)
+  title    = paste(NOM_APP, "·", SOUS_TITRE_APP),
   tags$head(
     # HTML() indispensable : sans lui, htmltools échappe « > » en « &gt; » et
     # toutes les règles à sélecteur enfant (a > b) sont ignorées par le
@@ -3074,6 +3875,19 @@ ui <- fluidPage(
       window.quotasNonExportes = 0;
       Shiny.addCustomMessageHandler('quotas_non_exportes', function(n) {
         window.quotasNonExportes = n;
+        // Point 7 (2026-12-15) : rappel visible, le texte du navigateur ne
+        // pouvant pas être personnalisé
+        $('#dl_excel').toggleClass('btn-export-attente', n > 0);
+      });
+      // Fenêtre temporelle 5/10/20 ans (point 4, 2026-12-15) : seul un clic de
+      // l'utilisateur envoie un choix. Le serveur coche ensuite tous les
+      // groupes ; changer .checked par script ne déclenche pas « change »,
+      // donc aucun aller-retour possible entre les deux sélecteurs.
+      $(document).on('change', '.fenetre-groupe input[type=radio]', function() {
+        Shiny.setInputValue('fenetre_choisie', this.value, { priority: 'event' });
+      });
+      Shiny.addCustomMessageHandler('fenetre_sync', function(v) {
+        $('.fenetre-groupe input[type=radio]').each(function() { this.checked = (this.value === v); });
       });
       window.addEventListener('beforeunload', function(e) {
         if (window.quotasNonExportes > 0) { e.preventDefault(); e.returnValue = ''; }
@@ -3094,6 +3908,39 @@ ui <- fluidPage(
         setTimeout(function() { el.focus(); }, 400);
         return false;
       };
+      // T2 (étape 3) : texte français sous les boutons d'importation
+      new MutationObserver(function() {
+        document.querySelectorAll('.progress-bar').forEach(function(b) {
+          if (b.textContent === 'Upload complete') b.textContent = 'Fichier importé';
+          // Q2 (2026-12-15) : barre cachée une fois le fichier importé (le ✓ et
+          // le nom du fichier suffisent) ; elle revient au prochain envoi.
+          var barre = b.closest('.progress');
+          if (barre) barre.classList.toggle('fichier-termine', b.textContent === 'Fichier importé');
+        });
+      }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+      // Bandeau d'activité et boutons Calculer grisés pendant le travail du serveur
+      (function() {
+        var minuterie = null;
+        function boutons(off) {
+          document.querySelectorAll('#btn_calc, .calc-bas').forEach(function(b) {
+            b.disabled = off; b.setAttribute('aria-disabled', off ? 'true' : 'false');
+          });
+        }
+        $(document).on('shiny:busy', function() {
+          boutons(true);
+          clearTimeout(minuterie);
+          minuterie = setTimeout(function() {
+            var el = document.getElementById('bandeau_travail');
+            if (el) el.classList.add('visible');
+          }, 400);
+        });
+        $(document).on('shiny:idle', function() {
+          clearTimeout(minuterie);
+          boutons(false);
+          var el = document.getElementById('bandeau_travail');
+          if (el) el.classList.remove('visible');
+        });
+      })();
       Shiny.addCustomMessageHandler('reinit_fichier', function(id) {
         var el = document.getElementById(id);
         if (el) el.value = '';
@@ -3105,8 +3952,13 @@ ui <- fluidPage(
 
   # --- En-tête pleine largeur --------------------------------------------------
   div(class = "app-header",
-    tags$h1(class = "app-titre", "Calcul du potentiel halieutique")
+    tags$h1(class = "app-titre", NOM_APP),
+    tags$p(class = "app-sous-titre", SOUS_TITRE_APP)
   ),
+  # Bandeau d'activité (étape 3) : affiché quand le serveur travaille plus de
+  # 0,4 s (chargement d'un lac, calcul) ; les boutons Calculer sont alors
+  # grisés pour éviter un calcul sur des champs pas encore remplis (U1).
+  div(id = "bandeau_travail", role = "status", `aria-live` = "polite", "Traitement en cours…"),
 
   # --- Barre espèces -----------------------------------------------------------
   uiOutput("species_bar"),
@@ -3120,10 +3972,11 @@ ui <- fluidPage(
     # =========================================================================
     column(4, class = "left-panel",
       bloc_donnees_lac_ui(),
+      # E3 (étape 3) : sous le bloc Données du lac, loin du bouton Calculer
+      uiOutput("save_params_ui"),
       bloc_climat_ui(),
       bloc_especes_ui(),
       bloc_exploitation_ui(),
-      uiOutput("save_params_ui"),
       # Second bouton Calculer (2026-09-29) : évite de remonter en haut de la
       # page après avoir rempli le panneau. Il déclenche le bouton principal,
       # donc la même logique (contrôles, libellé « Recalculer »).
@@ -3149,7 +4002,7 @@ ui <- fluidPage(
       tabsetPanel(id = "tabs_resultats",
 
         # --- Onglet 1 : Rendements théoriques ----------------------------------
-        tabPanel("Rendement théorique",
+        tabPanel("Rendement et quota",
           br(),
 
           # Zone 1 — Décision (kg/an), trois cartes (2026-09) :
@@ -3163,17 +4016,23 @@ ui <- fluidPage(
               div(class = "kpi-top-card carte-revise",
                 div(class = "kpi-eyebrow",
                     info_tip("Quota révisé",
-                             paste0("Quota révisé par le biologiste. Le taux ",
-                                    "recommandé (80 %) est le point de départ. Un quota révisé ",
-                                    "se justifie après analyse des données d'exploitation, de l'état de la ",
-                                    "population et des objectifs de gestion."))),
-                uiOutput("revise_valeur_ui"),
-                div(class = "quota-derivation",
-                  numericInput("pct_manual", label = NULL, value = PCT_RECOMMANDE,
-                               min = 1, max = 200, step = 1, width = "72px"),
-                  span(class = "text-muted", "%"),
-                  uiOutput("revise_derivation_ui", inline = TRUE)),
+                             paste0("Quota en kg/an choisi par le biologiste. Il part du quota ",
+                                    "recommandé (ou du quota enregistré pour ce lac) ; le taux en % ",
+                                    "du rendement de base est calculé. Un champ vide revient au ",
+                                    "quota recommandé. Un quota révisé se justifie après analyse ",
+                                    "des données d'exploitation, de l'état de la population et des ",
+                                    "objectifs de gestion."))),
+                # Étape 4 : saisie en kg/an ; le taux est calculé (lecture seule)
+                div(class = "quota-hero-saisie",
+                  numericInput("quota_rev_kg", label = NULL, value = NA, min = 0, step = 1),
+                  span(class = "quota-hero-unit", "kg/an")),
+                div(class = "quota-derivation", uiOutput("revise_derivation_ui", inline = TRUE)),
                 uiOutput("revise_ecart_ui"),
+                tags$details(class = "justif-quota",
+                  tags$summary("Justification du quota révisé (facultatif)"),
+                  textAreaInput("justif_quota", NULL, rows = 2, width = "100%",
+                                placeholder = paste0("Reprise dans l'export : récolte observée, état ",
+                                                     "de la population, objectif de gestion..."))),
                 div(class = "d-flex align-items-center gap-2 flex-wrap mt-2",
                   actionButton("btn_enregistrer_quota", "Enregistrer ce quota",
                                icon = icon("floppy-disk"),
@@ -3207,14 +4066,22 @@ ui <- fluidPage(
           # (le bouton PDF, jamais implémenté, est retiré)
           div(class = "export-barre mt-3",
             uiOutput("export_hint_ui"),
-            downloadButton("dl_excel", "Exporter les quotas enregistrés (Excel)",
-                           icon  = icon("file-excel"),
-                           class = "btn btn-success btn-export")
+            # Point 9 (2026-12-15) : les deux actions regroupées à droite
+            div(class = "export-actions",
+              # Étape 4 : reprendre les quotas d'une session précédente
+              div(title = paste0("Importer un fichier exporté par ", NOM_APP, " pour remettre ses ",
+                                 "quotas dans la liste de la session. Les champs du panneau ne ",
+                                 "sont pas remplis."),
+                  fileInput("import_quotas", NULL, accept = ".xlsx",
+                            buttonLabel = "Reprendre des quotas exportés", placeholder = "")),
+              downloadButton("dl_excel", "Exporter les quotas enregistrés (Excel)",
+                             icon  = icon("file-excel"),
+                             class = "btn btn-success btn-export"))
           )
         ),
 
         # --- Onglet 2 : Analyse temporelle -------------------------------------
-        tabPanel("Analyse des données d'exploitation",
+        tabPanel("Données d'exploitation",
           br(),
           uiOutput("tab2_content")
         ),
@@ -3370,24 +4237,42 @@ server <- function(input, output, session) {
     Filter(Negate(is.null), res)
   })
 
-  # ── Saisie manuelle du % → synchronise le slider ─────────────────────────
-  # Debounce 600 ms : attend la fin de la saisie avant de recalculer
-  pct_rv       <- reactiveVal(PCT_RECOMMANDE)
-  pct_manual_d <- debounce(reactive(input$pct_manual), 600)
+  # ── Quota révisé saisi en kg/an (étape 4) ─────────────────────────────────
+  # q_rev_rv() : quota choisi par le biologiste (kg/an), ou NA pour « suivre
+  # le quota recommandé ». Avec NA, le champ affiche le quota recommandé et
+  # suit ses changements (nouveau calcul, autre modèle de référence) ; une
+  # valeur saisie n'est jamais écrasée par un recalcul. Debounce de 600 ms :
+  # attend la fin de la saisie.
+  q_rev_rv     <- reactiveVal(NA_real_)
+  quota_rev_d  <- debounce(reactive(input$quota_rev_kg), 600)
 
-  observeEvent(pct_manual_d(), {
-    req(!is.null(pct_manual_d()), !is.na(pct_manual_d()))
-    val <- max(1L, min(200L, as.integer(round(pct_manual_d()))))
-    # B14 (2026-09-29) : une valeur ramenée dans 1-200 % est réaffichée dans le
-    # champ — avant, le champ montrait 250 alors que le calcul utilisait 200.
-    if (!isTRUE(abs(pct_manual_d() - val) < 1e-9)) {
-      updateNumericInput(session, "pct_manual", value = val)
-      if (pct_manual_d() < 1 || pct_manual_d() > 200)
-        showNotification(paste0("Taux ramené à ", val, " % (plage permise : 1 à 200 %)."),
-                         type = "warning", duration = 4)
+  observeEvent(quota_rev_d(), {
+    v <- quota_rev_d()
+    # Champ vidé : retour au quota recommandé
+    if (is.null(v) || is.na(v)) { q_rev_rv(NA_real_); return() }
+    if (v < 0) {
+      showNotification("Quota révisé négatif ramené à 0 kg/an.", type = "warning", duration = 4)
+      v <- 0
     }
-    pct_rv(val)
-  }, ignoreInit = TRUE, ignoreNULL = TRUE)
+    v <- round(v)
+    # Valeur écrite par la synchronisation ci-dessous (quota recommandé) : rien
+    # à faire, le quota révisé continue de suivre le recommandé.
+    q_reco <- isolate(quota_base()$q_reco)
+    if (is.na(isolate(q_rev_rv())) && isTRUE(v == q_reco)) return()
+    if (!isTRUE(abs(v - quota_rev_d()) < 1e-9)) updateNumericInput(session, "quota_rev_kg", value = v)
+    q_rev_rv(v)
+  }, ignoreInit = TRUE, ignoreNULL = FALSE)
+
+  # Le champ affiche le quota saisi, sinon le quota recommandé
+  observeEvent(list(quota_base()$q_reco, q_rev_rv()), {
+    v   <- if (!is.na(q_rev_rv())) q_rev_rv() else quota_base()$q_reco
+    cur <- isolate(input$quota_rev_kg)
+    vide_cur <- is.null(cur) || is.na(cur)
+    if ((is.na(v) && vide_cur) || (!is.na(v) && !vide_cur && isTRUE(cur == v))) return()
+    updateNumericInput(session, "quota_rev_kg", value = if (is.na(v)) NA else v)
+  }, ignoreNULL = FALSE)
+
+  observeEvent(input$btn_rev_reco, q_rev_rv(NA_real_))
 
   # ---------------------------------------------------------------------------
   # RÉACTIFS — Fichier IFA habitat
@@ -3451,6 +4336,10 @@ server <- function(input, output, session) {
       for (col in c("lat", "lon", "sup", "prof_max", "prof_moy", "perimetre"))
         if (col %in% names(lacs)) lacs[[col]] <- suppressWarnings(as.numeric(lacs[[col]]))
 
+      # Valeurs codées ou erronées -> NA, avant la fusion des UE (étape 3)
+      ab   <- detecter_valeurs_aberrantes(lacs)
+      lacs <- ab$lacs
+
       for (col in c("no_inv", "station", "prof_mes", "temp", "do", "ph", "cond"))
         if (col %in% names(profil)) profil[[col]] <- suppressWarnings(as.numeric(profil[[col]]))
       if ("date" %in% names(profil))
@@ -3478,6 +4367,7 @@ server <- function(input, output, session) {
         profil      = profil,
         parametre   = pivoter_parametre(parametre, profil),
         specimens    = specimens,
+        aberrants   = ab$aberrants,
         note        = "Fichier Potentiel halieutique importé avec succès."
       )
     }, error = function(e) {
@@ -3725,7 +4615,10 @@ server <- function(input, output, session) {
     updateNumericInput(session, "sup",          value = inv_row$sup)
     updateNumericInput(session, "prof_max",     value = inv_row$prof_max)
     updateNumericInput(session, "prof_moy",     value = inv_row$prof_moy)
-    updateNumericInput(session, "conductivite", value = inv_row$cond)
+    # Arrondi à 0,1 µS/cm (étape 3) : certaines valeurs du Profil s'affichaient
+    # « 18.559999 » (représentation binaire) ; l'écart est sans effet sur le SDT.
+    updateNumericInput(session, "conductivite",
+                       value = if (is.na(inv_row$cond)) NA else round(inv_row$cond, 1))
     updateNumericInput(session, "secchi",       value = inv_row$secchi)
     updateNumericInput(session, "ph_eau",       value = inv_row$ph)
   }
@@ -3913,7 +4806,7 @@ server <- function(input, output, session) {
     catalogue_rasters(NULL, NULL)
   })
 
-  n_annees_climat <- reactive({ as.integer(input$climat_fenetre %||% "1") })
+  n_annees_climat <- reactive({ as.integer(input$climat_fenetre %||% "10") })
 
   # Coordonnées du lac sélectionné (onglet Lacs). Toutes les lignes
   # d'inventaire d'un même lac portent les mêmes coordonnées : la première suffit.
@@ -4200,9 +5093,44 @@ server <- function(input, output, session) {
                   source = paste0("IFA (", date_lbl, ") : ", od$raison),
                   note = "Réduction O2 ignorée — saisir manuellement au besoin."))
 
+    # Q3 (2026-12-15) : comptage par mètre ; Q13 : partie non évaluée signalée
     list(value  = od$m_sous_5ppm,
-         source = paste0("IFA (", date_lbl, ") — ", od$m_sous_5ppm, " m sous 5 ppm"),
-         note   = "")
+         source = paste0("IFA (", date_lbl, ") — ", fmt_m(od$m_sous_5ppm),
+                         " m sous 5 ppm, comptage par mètre de 0 à ",
+                         fmt_m(od$z_bas + od$non_evalue), " m",
+                         texte_non_evalue(od$z_bas, od$non_evalue)),
+         z_bas = od$z_bas, non_evalue = od$non_evalue, note = "")
+  })
+
+  # Habitat T°/O2 (Valin-Gélinas, 2026-12-14) — même patron que o2_resolved(),
+  # même inventaire (inv_effectif). $value = m inadéquats (T >= 18 °C ou
+  # O2 < 5 ppm) ; la conversion en % se fait dans le bassin commun.
+  habitat_resolved <- reactive({
+    if (identical(mode_src$habitat(), "manual")) {
+      val <- input$habitat_m_inadequats
+      if (is.null(val)) val <- NA_real_
+      return(list(value = if (!is.na(val) && val >= 0) val else NA_real_,
+                  source = "saisie manuelle", z_haut = NA_real_, z_bas = NA_real_, note = ""))
+    }
+    ifa <- tryCatch(ifa_habitat_raw(), error = function(e) NULL)
+    if (is.null(ifa) || is.null(ifa$inventaires))
+      return(list(value = NA_real_, source = "IFA : fichier non chargé", note = ""))
+    inv_key <- inv_effectif(ifa)
+    if (is.na(inv_key) || is.null(ifa$profils[[inv_key]]))
+      return(list(value = NA_real_, source = "IFA : aucun inventaire avec profil valide",
+                  note = "Valin-Gélinas indisponible — saisir manuellement au besoin."))
+    hd <- detect_habitat_gelinas(ifa$profils[[inv_key]], input$prof_max)
+    inv_info <- ifa$inventaires[ifa$inventaires$inv_key == inv_key, ]
+    date_lbl <- if (nrow(inv_info) > 0) inv_info$date_label[1] else inv_key
+    if (hd$statut != "ok" || is.na(hd$m_inadequats))
+      return(list(value = NA_real_, source = paste0("IFA (", date_lbl, ") : ", hd$raison),
+                  note = "Valin-Gélinas indisponible — saisir manuellement au besoin."))
+    list(value  = hd$m_inadequats,
+         source = paste0("IFA (", date_lbl, ") — ", fmt_m(hd$m_inadequats),
+                         " m inadéquats, comptage par mètre de 0 à ",
+                         fmt_m(hd$z_bas + hd$non_evalue), " m",
+                         texte_non_evalue(hd$z_bas, hd$non_evalue)),
+         z_haut = hd$z_haut, z_bas = hd$z_bas, non_evalue = hd$non_evalue, note = "")
   })
 
   # ---------------------------------------------------------------------------
@@ -4231,12 +5159,14 @@ server <- function(input, output, session) {
     linf  = list(id = "linf_manual",         defaut = "file",   dec = 1),
     therm = list(id = "therm_manual",        defaut = "ifa",    dec = 2),
     o2    = list(id = "o2_metres_sous_5ppm", defaut = "ifa",    dec = 1),
+    habitat = list(id = "habitat_m_inadequats", defaut = "ifa",  dec = 1),
     tair  = list(id = "T_air",               defaut = "climat", dec = 2),
     g     = list(id = "degres_jours_g",      defaut = "climat", dec = 1)
   )
   mode_src <- lapply(CHAMPS_SOURCES, function(ch) reactiveVal(ch$defaut))
   resolu_src <- list(linf = linf_resolved, therm = therm_resolved,
-                     o2 = o2_resolved, tair = tair_resolu, g = g_resolu)
+                     o2 = o2_resolved, habitat = habitat_resolved,
+                     tair = tair_resolu, g = g_resolu)
 
   historique_src <- lapply(CHAMPS_SOURCES, function(ch) reactiveVal(numeric(0)))
 
@@ -4469,10 +5399,35 @@ server <- function(input, output, session) {
           paste0("Oxygène > ", SEUIL_O2_MAX, " mg/L dans ce profil — probablement des % de ",
                  "saturation : vérifier les données.") else NULL
       }
-      ligne_src(paste0("Profil du ", date_lbl),
-                alerte = paste(c(alerte_o2, alerte_hors_saison()), collapse = " "))
+      ligne_src(paste0("Profil du ", date_lbl, " (comptage par mètre)"),
+                alerte = paste(c(alerte_o2, alerte_non_evalue(o2), alerte_hors_saison()),
+                               collapse = " "))
     } else {
       ligne_src("Aucun profil d'oxygène exploitable — réduction O\u2082 non appliquée")
+    }
+  })
+
+  # --- Habitat T°/O2 (Omble, Valin-Gélinas) ---------------------------------
+  output$src_habitat_m_inadequats <- renderUI({
+    m  <- mode_src$habitat()
+    hb <- tryCatch(habitat_resolved(), error = function(e) NULL)
+    req(!is.null(hb))
+    profil_dispo <- {
+      ifa <- tryCatch(ifa_habitat_raw(), error = function(e) NULL)
+      !is.null(ifa) && !is.na(inv_effectif(ifa))
+    }
+    lien_profil <- if (profil_dispo) lien_src("habitat", "ifa", "\u21ba Profil") else NULL
+    if (identical(m, "manual")) {
+      v <- input$habitat_m_inadequats
+      if (is.null(v) || is.na(v))
+        ligne_src("Champ vide — Valin-Gélinas indisponible", list(lien_profil))
+      else ligne_src("Saisie manuelle", list(lien_profil))
+    } else if (!is.na(hb$value)) {
+      date_lbl <- sub("^IFA \\(([^)]*)\\).*$", "\\1", hb$source)
+      ligne_src(paste0("Profil du ", date_lbl, " (comptage par mètre)"),
+                alerte = paste(c(alerte_non_evalue(hb), alerte_hors_saison()), collapse = " "))
+    } else {
+      ligne_src("Aucun profil avec température et O\u2082 — Valin-Gélinas indisponible")
     }
   })
 
@@ -4717,8 +5672,10 @@ server <- function(input, output, session) {
       exploit_edited_rv(df)
       graph_annees_rv(df$annee)        # toutes cochées par défaut
     }
+    # Retour à 5 ans au changement de lac ou d'espèce. Les sélecteurs suivent
+    # par le message « fenetre_sync » (point 4) : l'ancien updateRadioButtons()
+    # ajoutait un aller-retour de plus.
     fenetre_rv("5")
-    updateRadioButtons(session, "tab2_fenetre", selected = "5")
   }, ignoreNULL = FALSE)
 
   # Mise à jour colonnes éditables — col 0 = checkbox (ignoré), cols 1-4 = données
@@ -4790,6 +5747,10 @@ server <- function(input, output, session) {
       # l'autre, le modèle est indisponible plutôt que de supposer le lac non
       # stratifié (hypothèse non mesurée, qui compterait tout le volume comme
       # habitat thermique).
+      # Valin-Gélinas : épaisseur T°/O2 obligatoire, et prof. max pour la
+      # règle de profondeur de Valin
+      habitat_pct_reduction = !is.na(input$prof_max) && input$prof_max > 0 &&
+                              !is.na(tryCatch(habitat_resolved()$value, error = function(e) NA_real_)),
       T_air_repli = !is.na(t_air_effectif()) || {
         dth <- dth_modele()
         !is.na(dth) && dth > 0 && (is.na(input$prof_max) || dth < input$prof_max)
@@ -4809,6 +5770,7 @@ server <- function(input, output, session) {
       z_sec   = "Profondeur de Secchi manquante",
       G       = "Degr\u00e9s-jours (G) manquants",
       T_air_repli = "Thermocline ou T\u00b0 de l'air requise (aucune thermocline observ\u00e9e)",
+      habitat_pct_reduction = "Profil de temp\u00e9rature et d'O\u2082 (ou champ T\u00b0/O\u2082 : m inad\u00e9quats) et prof. max requis",
       paste0(nom, " manquant")
     )
   }
@@ -4851,10 +5813,28 @@ server <- function(input, output, session) {
       isTruthy(input$no_lac)   || isTRUE(a_calcule_rv())
   })
 
+  # U1 (étape 3) : nom du lac utilisé pour calculer, afficher et exporter.
+  # Quand un lac de la liste est choisi, il vient du fichier (lac_courant_rv()
+  # change dans le même cycle que la sélection) et non du champ masqué « Nom du
+  # lac », que updateTextInput() ne remplit qu'après un aller-retour avec le
+  # navigateur : un clic sur Calculer pendant le chargement du lac affichait
+  # « Nom du lac requis » et ne calculait rien.
+  nom_lac_effectif <- reactive({
+    if (isTRUE(pothal_actif_rv()) && isTruthy(lac_courant_rv())) {
+      cle <- cle_lac(lac_courant_rv())
+      pb  <- tryCatch(pothal_brut(), error = function(e) NULL)
+      nm  <- if (!is.null(pb) && all(c("nolac", "nomlac") %in% names(pb$lacs)))
+               pb$lacs$nomlac[!is.na(pb$lacs$nolac) & pb$lacs$nolac == cle][1] else NA
+      if (length(nm) == 1 && !is.na(nm) && nzchar(trimws(nm))) return(trimws(as.character(nm)))
+      return(paste0("Lac ", cle))
+    }
+    trimws(input$nom_lac %||% "")
+  })
+
   # Nom du lac obligatoire : signalé seulement après une tentative de calcul
   nom_requis_rv <- reactiveVal(FALSE)
   output$msg_nom <- renderUI({
-    if (isTRUE(nom_requis_rv()) && !isTruthy(trimws(input$nom_lac %||% "")))
+    if (isTRUE(nom_requis_rv()) && !isTruthy(nom_lac_effectif()))
       msg_ui("danger", "Nom du lac requis pour lancer le calcul.")
   })
 
@@ -4868,9 +5848,9 @@ server <- function(input, output, session) {
     if (nrow(sous) <= 1) return(NULL)
     suff   <- toupper(trimws(sub(".*-", "", sous$ue_min)))
     retenu <- if ("IPE" %in% suff) "IPE" else if ("OG" %in% suff) "OG" else suff[1]
-    msg_ui("info", paste0("Plusieurs UE trouvées (", paste(unique(suff), collapse = ", "),
-                          ") — ", retenu, " en priorité, repli sur les autres UE ",
-                          "pour les valeurs absentes."))
+    msg_ui("info", paste0("Morphométrie ", retenu,
+                          ", complétée par les autres inventaires du lac (",
+                          paste(setdiff(unique(suff), retenu), collapse = ", "), ")."))
   })
 
   # Provenance de la morphométrie (onglet Lacs) : UE principale du lac et,
@@ -4902,6 +5882,34 @@ server <- function(input, output, session) {
                 details), collapse = " \u00b7 "))
   }
 
+  # Valeurs de l'onglet Lacs ignorées parce que probablement codées ou
+  # erronées (detecter_valeurs_aberrantes(), étape 3) : une ligne par variable,
+  # avec renvoi vers IFA.
+  msg_aberrants_ui <- function() {
+    pb        <- tryCatch(pothal_brut(), error = function(e) NULL)
+    nolac_val <- cle_lac(lac_courant_rv())
+    if (is.null(pb) || is.na(nolac_val) || !isTRUE(pothal_actif_rv()) ||
+        is.null(pb$aberrants) || nrow(pb$aberrants) == 0) return(NULL)
+    ab <- pb$aberrants[pb$aberrants$nolac == nolac_val, , drop = FALSE]
+    if (nrow(ab) == 0) return(NULL)
+    lg <- pb$lacs[!is.na(pb$lacs$nolac) & pb$lacs$nolac == nolac_val, , drop = FALSE]
+    fmt_val <- function(x) if (isTRUE(x == round(x))) fmt_int(x) else fmt_nb(x, 1)
+    lapply(unique(ab$variable), function(v) {
+      av   <- ab[ab$variable == v, , drop = FALSE]
+      un   <- UNITES_ABERRANTES[[v]]
+      vals <- paste(vapply(unique(av$valeur), fmt_val, character(1)), un, collapse = " et ")
+      ues  <- unique(na.omit(av$ue))
+      retenue <- if (nrow(lg) > 0 && v %in% names(lg)) lg[[v]][1] else NA_real_
+      suite <- if (!is.na(retenue))
+        paste0("ignorée ; valeur d'une autre UE utilisée (", fmt_val(retenue), " ", un,
+               "). Corriger la fiche dans IFA.")
+      else "ignorée. Saisir la bonne valeur ici et la corriger dans IFA."
+      msg_ui("warning", paste0(VARIABLES_ABERRANTES[[v]], " de ", vals, " dans IFA",
+                               if (length(ues) > 0) paste0(" (UE ", paste(ues, collapse = ", "), ")"),
+                               " : valeur probablement codée ou erronée, ", suite))
+    })
+  }
+
   output$msg_morpho <- renderUI({
     if (!afficher_msgs()) return(NULL)
     sup_v <- input$sup; pmax_v <- input$prof_max; pmoy_v <- input$prof_moy
@@ -4911,10 +5919,15 @@ server <- function(input, output, session) {
                    if (is.na(pmoy_v) || pmoy_v <= 0) "prof. moy.")
     tagList(
       src_morpho_ui(),
+      msg_aberrants_ui(),
       if (length(manquants) > 0)
         msg_ui("danger", paste0("Manquant ou invalide : ", paste(manquants, collapse = ", "), ".")),
+      # Règle c (étape 3) : on ne sait pas laquelle des deux valeurs est fausse
       if (!is.na(pmoy_v) && pmoy_v > 0 && !is.na(pmax_v) && pmax_v > 0 && pmoy_v >= pmax_v)
-        msg_ui("danger", "Prof. moyenne \u2265 prof. max — donnée rejetée, modèles concernés indisponibles.")
+        msg_ui("danger", paste0("Profondeur moyenne \u2265 profondeur maximale : donnée rejetée, ",
+                                "modèles concernés indisponibles. Vérifier les deux valeurs",
+                                if (isTRUE(pothal_actif_rv())) " et les corriger dans IFA" else "",
+                                "."))
     )
   })
 
@@ -4979,7 +5992,7 @@ server <- function(input, output, session) {
   output$msg_tributaire <- renderUI({
     if (!afficher_msgs()) return(NULL)
     if (identical(input$tributaire_emissaire_omble, "inconnu"))
-      msg_ui("info", "Inconnu — réduction de 25 % (Valin-Vaillancourt 1998) et code « sans tributaire » (Vaillancourt-Boivin 2000) non appliqués.")
+      msg_ui("info", "Inconnu — réduction de 25 % (Valin 1995) et code « sans tributaire » (Vaillancourt et Boivin 2000) non appliqués.")
   })
 
   # B5 : devient TRUE après une tentative de calcul Omble sans espèce cochée
@@ -4989,9 +6002,9 @@ server <- function(input, output, session) {
     sel <- input$especes_presentes_omble
     if (length(sel) == 0)
       return(if (isTRUE(especes_requises_rv()))
-        msg_ui("danger", "Cocher les espèces présentes, ou « Lac en allopatrie » si l'omble est seul — requis pour calculer.")
+        msg_ui("danger", "Cocher les espèces présentes, ou « Aucune autre espèce (allopatrie) » : requis pour calculer.")
       else if (afficher_msgs())
-        msg_ui("info", "Cocher les espèces présentes, ou « Lac en allopatrie » si l'omble est seul."))
+        msg_ui("info", "Cocher les espèces présentes, ou « Aucune autre espèce (allopatrie) »."))
     grp <- especes_groupes_omble(sel)
     non_couv <- setdiff(grp$brutes, c(ESPECES_COUVERTES_ARCHAMBAULT, "allopatrie"))
     if (length(non_couv) > 0)
@@ -5043,7 +6056,7 @@ server <- function(input, output, session) {
   # Calcul lancé : marque les résultats comme valides si un modèle a tourné
   observeEvent(input$btn_calc, {
     # Nom du lac obligatoire (identification des résultats et des exports)
-    if (!isTruthy(trimws(input$nom_lac %||% ""))) {
+    if (!isTruthy(nom_lac_effectif())) {
       nom_requis_rv(TRUE)
       showNotification("Nom du lac requis pour lancer le calcul.", type = "warning", duration = 4)
       return()
@@ -5056,7 +6069,7 @@ server <- function(input, output, session) {
     if (identical(espece_active_rv(), "omble") &&
         length(input$especes_presentes_omble) == 0) {
       especes_requises_rv(TRUE)
-      showNotification("Omble : cocher les espèces présentes, ou « Lac en allopatrie ».",
+      showNotification("Omble : cocher les espèces présentes, ou « Aucune autre espèce (allopatrie) ».",
                        type = "warning", duration = 5)
       return()
     }
@@ -5079,6 +6092,7 @@ server <- function(input, output, session) {
          mode_src$therm(), input$therm_manual, input$ifa_inv_choisi,
          input$especes_presentes_omble, input$ph_eau,
          mode_src$o2(), input$o2_metres_sous_5ppm,
+         mode_src$habitat(), input$habitat_m_inadequats,
          input$tributaire_emissaire_omble, input$nb_chalets_omble),
     { if (isTRUE(calc_valide_rv())) calc_valide_rv(FALSE) },
     ignoreInit = TRUE
@@ -5103,11 +6117,11 @@ server <- function(input, output, session) {
   })
 
   results <- eventReactive(input$btn_calc, {
-    validate(need(isTruthy(trimws(input$nom_lac %||% "")), "Nom du lac requis."))
+    validate(need(isTruthy(nom_lac_effectif()), "Nom du lac requis."))
     # B5 : même garde que dans observeEvent(input$btn_calc) — Omble sans espèce cochée
     validate(need(!(identical(espece_active_rv(), "omble") &&
                     length(input$especes_presentes_omble) == 0),
-                  "Omble : cocher les espèces présentes, ou « Lac en allopatrie »."))
+                  "Omble : cocher les espèces présentes, ou « Aucune autre espèce (allopatrie) »."))
     avail <- model_availability()
     validate(need(any(vapply(avail, function(a) isTRUE(a$ok), logical(1))),
                   "Aucun modèle ne peut tourner — vérifiez les paramètres du lac."))
@@ -5152,6 +6166,11 @@ server <- function(input, output, session) {
       grp                = especes_groupes_omble(input$especes_presentes_omble),
       pH                 = nz(input$ph_eau),
       o2_pct_reduction   = calc_reduction_o2_valin(prof_max, o2_resolved()$value),
+      # Valin-Gélinas : même règle de profondeur que Valin, sur l'épaisseur
+      # où T >= 18 °C ou O2 < 5 ppm
+      habitat_pct_reduction = calc_reduction_o2_valin(
+                                prof_max, tryCatch(habitat_resolved()$value,
+                                                   error = function(e) NA_real_)),
       tributaire_absent  = switch(
                              if (is.null(input$tributaire_emissaire_omble)) "inconnu" else input$tributaire_emissaire_omble,
                              absent = TRUE, present = FALSE, NA),
@@ -5191,7 +6210,7 @@ server <- function(input, output, session) {
     linf_value_lf <- round(lf_info$value, 1)    # LF : valeur passée au modèle
 
     c(list(
-      nom_lac     = if (nchar(trimws(input$nom_lac)) > 0) input$nom_lac else "Lac non nommé",
+      nom_lac     = if (nzchar(nom_lac_effectif())) nom_lac_effectif() else "Lac non nommé",
       sup         = sup,
       linf_source = linf_source,
       linf_value  = linf_value,
@@ -5234,11 +6253,13 @@ server <- function(input, output, session) {
 
   # Sélecteur d'inventaire (profil) : seulement si le lac en compte plus d'un.
   # Il pilote la thermocline (Touladi, Doré) et l'O2 (Omble).
-  libelle_inventaire <- function(esp)
-    if (identical(esp, "omble")) "Inventaire (O\u2082)" else "Inventaire (thermocline)"
-  observeEvent(espece_active_rv(), {
-    updateSelectInput(session, "ifa_inv_choisi", label = libelle_inventaire(espece_active_rv()))
-  }, ignoreInit = TRUE)
+  # U3 (étape 3) : libellé fixe. Le sélecteur pilote la thermocline (touladi,
+  # doré), l'O2 et le champ T°/O2 (omble) ; l'ancien libellé par espèce restait
+  # parfois celui de l'espèce précédente.
+  # Le libellé ne dépend plus de l'espèce : l'ancien observateur qui le
+  # mettait à jour au changement d'espèce est retiré (il provoquait aussi une
+  # erreur JavaScript « labelNode » quand le sélecteur n'était pas affiché).
+  libelle_inventaire <- function(esp) "Inventaire (profil)"
 
   output$ifa_inv_ui <- renderUI({
     ifa <- tryCatch(ifa_habitat_raw(), error = function(e) NULL)
@@ -5314,7 +6335,7 @@ server <- function(input, output, session) {
   output$fil_ariane <- renderUI({
     p   <- config()$palette
     esp <- config()$nom
-    nom <- trimws(input$nom_lac %||% "")
+    nom <- nom_lac_effectif()
     no  <- trimws(input$no_lac  %||% "")
     lac_txt <- if (nzchar(no) && nzchar(nom)) paste0(no, " \u2014 ", nom)
                else if (nzchar(nom)) nom else if (nzchar(no)) no else NULL
@@ -5363,34 +6384,61 @@ server <- function(input, output, session) {
   })
 
   # ZONE 1 — Décision, en kg/an, trois cartes (révision 2026-09) :
-  #   - Quota recommandé : TOUJOURS au taux recommandé (80 %), non modifiable ;
+  #   - Quota recommandé : taux recommandé du modèle de référence, non
+  #                        modifiable (80 % ou 100 %, voir taux_reco()) ;
   #   - Quota révisé     : taux saisi par le biologiste, enregistrable ;
   #   - Quota actuel     : quota en vigueur, comparé aux deux autres.
   # Toutes les valeurs dérivent du même produit :
-  #   quota = taux × rendement maximal théorique (kg/ha, modèle de référence)
+  #   quota = taux × rendement de base (kg/ha, modèle de référence)
   #           × superficie (ha)
   # Le taux est un terme de l'équation, pas un réglage d'affichage.
+  # (Les noms max_ha / max_an sont conservés : ils désignent le rendement de
+  # base, qui n'est un maximum que pour les modèles « rms ».)
   quota_base <- reactive({
     calc_fait <- isTRUE(calc_valide_rv()) &&
                  !is.null(tryCatch(results(), error = function(e) NULL))
     out <- list(calc_fait = calc_fait, ref_m = NULL, max_ha = NA_real_, sup = NA_real_,
-                max_an = NA_real_, q_reco = NA_real_, q_rev = NA_real_, pct = pct_rv())
+                max_an = NA_real_, q_reco = NA_real_, q_rev = NA_real_, pct = NA_real_,
+                pct_reco = PCT_RECOMMANDE, type_ref = NA_character_, revise = FALSE)
     if (!calc_fait) return(out)
     r <- results()
     out$ref_m <- modele_reference(r, config()$cascade_reference, config()$modeles)
     out$sup   <- r$sup
+    if (!is.null(out$ref_m)) {
+      m_ref        <- config()$modeles[[out$ref_m$cle]]
+      out$pct_reco <- taux_reco(m_ref)
+      out$type_ref <- m_ref$type_valeur %||% "rms"
+    }
     if (!is.null(out$ref_m) && !is.na(out$ref_m$val) && !is.na(out$sup) && out$sup > 0) {
       out$max_ha <- out$ref_m$val
       out$max_an <- out$max_ha * out$sup
-      out$q_reco <- round(out$max_an * PCT_RECOMMANDE / 100)
-      out$q_rev  <- round(out$max_an * out$pct / 100)
+      out$q_reco <- round(out$max_an * out$pct_reco / 100)
+      # Étape 4 : le quota révisé est saisi en kg/an ; le taux en découle
+      # (% du rendement de base du modèle de référence, sans plafond).
+      out$q_rev  <- if (!is.na(q_rev_rv())) q_rev_rv() else out$q_reco
+      out$revise <- !is.na(q_rev_rv()) && !isTRUE(q_rev_rv() == out$q_reco)
+      # Quota non révisé : taux recommandé exact. Le quota recommandé est
+      # arrondi au kg, donc q_reco / max_an donnait par exemple 100,2 % pour
+      # un petit lac (constaté le 2026-12-15).
+      out$pct    <- if (!(out$max_an > 0)) NA_real_
+                    else if (!out$revise) out$pct_reco
+                    else round(100 * out$q_rev / out$max_an, 1)
     }
     out
   })
 
+  # Nom de la valeur de base selon sa nature (cartes, avertissements)
+  lib_base <- function(qb) {
+    if (identical(qb$type_ref, "rms")) "maximum théorique" else "rendement de base"
+  }
+
+  # (Étape 4 : l'ancienne synchronisation du taux révisé avec le taux
+  # recommandé est retirée ; un quota révisé non saisi suit le quota
+  # recommandé, voir q_rev_rv().)
+
   # Ligne « X % de Y kg/ha × Z ha »
   derivation_txt <- function(qb) {
-    if (!qb$calc_fait || is.na(qb$max_ha)) return(span(class = "text-muted", " du maximum théorique"))
+    if (!qb$calc_fait || is.na(qb$max_ha)) return(span(class = "text-muted", " du rendement de base"))
     tagList(span(paste0(" de ", fmt_nb(qb$max_ha), " kg/ha")),
             span(class = "quota-derivation-op", "\u00d7"),
             span(paste0(fmt_nb(qb$sup, 0), " ha")))
@@ -5407,17 +6455,29 @@ server <- function(input, output, session) {
   # --- Carte 1 : quota recommandé (fixe) ------------------------------------
   output$carte_reco_ui <- renderUI({
     qb <- quota_base()
-    tip <- paste0("Quota recommandé = ", PCT_RECOMMANDE, " % × rendement maximal théorique du ",
-                  "modèle de référence × superficie. Le taux de ", PCT_RECOMMANDE, " % suit le ",
-                  "concept de « pretty good yield » (Hilborn 2010) : pêcher à ~80 % du maximum ",
-                  "conserve l'essentiel du rendement en réduisant nettement le risque de ",
-                  "surexploitation.")
+    tip <- if (identical(qb$type_ref, "rms")) {
+      paste0("Quota recommandé = ", PCT_RECOMMANDE, " % × rendement maximal soutenu (RMS) ",
+             "théorique du modèle de référence × superficie. Le taux de ", PCT_RECOMMANDE,
+             " % suit le « pretty good yield » (Hilborn 2010), défini comme au moins 80 % du ",
+             "RMS : il conserve l'essentiel du rendement en réduisant nettement le risque de ",
+             "surexploitation.")
+    } else if (qb$calc_fait && !is.null(qb$ref_m)) {
+      paste0("Quota recommandé = rendement du modèle de référence × superficie, sans ",
+             "réduction. Ce modèle donne un rendement de pêche observé ou recommandé, et non ",
+             "un RMS théorique : le taux de ", PCT_RECOMMANDE, " % (« pretty good yield », ",
+             "défini par rapport au RMS) ne s'y applique pas.")
+    } else {
+      paste0("Quota recommandé = taux × rendement de base du modèle de référence × ",
+             "superficie. Taux de ", PCT_RECOMMANDE, " % pour un RMS théorique (Lester, ",
+             "Shuter), ", PCT_RENDEMENT, " % pour un rendement empirique (IME, Valin, Vézina, ",
+             "Archambault).")
+    }
     div(class = "kpi-top-card zone-recommande",
       div(class = "kpi-eyebrow", info_tip("Quota recommandé", tip)),
       div(span(class = "quota-hero-val", if (is.na(qb$q_reco)) "\u2014" else fmt_int(qb$q_reco)),
           span(class = "quota-hero-unit", "kg/an")),
       div(class = "quota-derivation",
-          span(tags$strong(paste0(PCT_RECOMMANDE, " %"))), derivation_txt(qb)),
+          span(tags$strong(paste0(qb$pct_reco, " %"))), derivation_txt(qb)),
       if (qb$calc_fait && !is.null(qb$ref_m)) {
         k_reco <- config()$cascade_reference[1]
         if (identical(qb$ref_m$cle, k_reco))
@@ -5431,32 +6491,54 @@ server <- function(input, output, session) {
       if (qb$calc_fait && !is.null(qb$ref_m) && identical(qb$ref_m$cle, "lester") &&
           !is.na(qb$max_ha) &&
           (qb$max_ha < PLAGE_LESTER_2021[1] || qb$max_ha > PLAGE_LESTER_2021[2]))
-        tags$small(class = "kpi-sub d-block fw-bold", style = "color:#A86E08;",
+        tags$small(class = "kpi-sub d-block fw-bold", style = "color:#8A5A00;",
                    paste0("\u26a0 Rendement hors de la plage publiée par Lester et coll. (",
                           fmt_nb(PLAGE_LESTER_2021[1]), "\u2013", fmt_nb(PLAGE_LESTER_2021[2]),
                           " kg/ha) — vérifier Linf et T° de l'air.")),
       if (qb$calc_fait && !is.null(qb$ref_m) && identical(qb$ref_m$cle, "ime"))
         tags$small(class = "kpi-sub d-block fst-italic",
-                   "IME : rendement communautaire partitionné — plus incertain que Lester.")
+                   "IME : rendement communautaire partitionné — plus incertain que Lester."),
+      # D3 (2026-10-16) : brochet présent -> Valin réduit de 100 %. Le 0 est
+      # conservé (règle de Valin) mais expliqué, pour qu'il ne passe pas pour
+      # une erreur de calcul.
+      if (qb$calc_fait && !is.null(qb$ref_m) && identical(qb$ref_m$cle, "omble_valin") &&
+          isTRUE(results()$omble_valin$pct_especes >= 100))
+        tags$small(class = "kpi-sub d-block fw-bold", style = "color:#8A5A00;",
+                   paste0("\u26a0 Grand brochet présent : Valin (1995) retranche 100 % du ",
+                          "rendement de base. Rendement nul selon cette méthode ; voir les autres ",
+                          "modèles du tableau à titre de comparaison."))
     )
   })
 
   # --- Carte 2 : quota révisé -------------------------------------------------
-  output$revise_valeur_ui <- renderUI({
+  # Taux calculé, en lecture seule. Point 2 (2026-12-15) : « soit X % du
+  # modèle <nom> », avec le nom du modèle de référence RÉELLEMENT utilisé
+  # (recommandé ou repli) ; le taux est un % de son rendement de base × la
+  # superficie (quota_base()). La carte du quota recommandé signale déjà un
+  # repli.
+  output$revise_derivation_ui <- renderUI({
     qb <- quota_base()
-    div(span(class = "quota-hero-val", if (is.na(qb$q_rev)) "\u2014" else fmt_int(qb$q_rev)),
-        span(class = "quota-hero-unit", "kg/an"))
+    if (!qb$calc_fait)
+      return(span(class = "text-muted", "Calculer pour obtenir le quota recommandé"))
+    if (is.null(qb$ref_m) || is.na(qb$max_ha))
+      return(span(class = "text-muted", "Aucun modèle disponible pour ce lac"))
+    if (is.na(qb$pct))   # rendement de base nul (ex. brochet présent, Valin)
+      return(span(class = "text-muted", paste0("Taux non calculable : rendement de base nul (",
+                                               qb$ref_m$nom, ")")))
+    tagList(span("soit "), tags$strong(paste0(fmt_nb(qb$pct, if (qb$pct == round(qb$pct)) 0 else 1), " %")),
+            span(paste0(" du modèle ", qb$ref_m$nom)))
   })
-  output$revise_derivation_ui <- renderUI(derivation_txt(quota_base()))
   output$revise_ecart_ui <- renderUI({
     qb <- quota_base()
     if (is.na(qb$q_rev)) return(NULL)
     tagList(
-      if (!isTRUE(qb$pct == PCT_RECOMMANDE))
-        tags$small(class = "kpi-sub d-block", ecart_txt(qb$q_rev, qb$q_reco, "quota recommandé")),
-      if (qb$pct > 100)
+      if (isTRUE(qb$revise))
+        tags$small(class = "kpi-sub d-block",
+                   ecart_txt(qb$q_rev, qb$q_reco, "quota recommandé"), " \u00b7 ",
+                   actionLink("btn_rev_reco", "revenir au quota recommandé")),
+      if (isTRUE(qb$pct > 100))
         tags$small(class = "kpi-sub d-block fw-bold",
-                   "\u26a0 Au-delà du maximum théorique du modèle de référence"))
+                   paste0("\u26a0 Au-delà du ", lib_base(qb), " du modèle de référence")))
   })
 
   # --- Carte 3 : quota actuel -------------------------------------------------
@@ -5477,12 +6559,12 @@ server <- function(input, output, session) {
       if (!qb$calc_fait) tags$small(class = "kpi-sub mt-2 d-block", "Calculer pour comparer")
       else tagList(
         tags$small(class = "kpi-sub mt-2 d-block fw-bold", ecart_txt(q, qb$q_reco, "quota recommandé")),
-        if (!isTRUE(qb$pct == PCT_RECOMMANDE))
+        if (!isTRUE(qb$pct == qb$pct_reco))
           tags$small(class = "kpi-sub d-block", ecart_txt(q, qb$q_rev, "quota révisé")),
         if (!is.na(pct_act))
           tags$small(class = "kpi-sub d-block",
-                     paste0(fmt_int(pct_act), " % du maximum théorique",
-                            if (pct_act > 100) " \u2014 au-delà du maximum" else "")))
+                     paste0(fmt_int(pct_act), " % du ", lib_base(qb),
+                            if (pct_act > 100) " \u2014 au-delà" else "")))
     )
   })
 
@@ -5506,11 +6588,142 @@ server <- function(input, output, session) {
   #   lac d'exploitation est le lac du calcul.
   # ---------------------------------------------------------------------------
   quotas_enregistres_rv <- reactiveVal(data.frame())
+  # Points 7 et 9 (2026-12-15) : clés (espèce|lac) enregistrées depuis le
+  # dernier export. Alimente l'avertissement du navigateur à la fermeture,
+  # la pastille orange et le bouton Exporter mis en évidence.
+  cles_non_exportees_rv <- reactiveVal(character(0))
+  observeEvent(cles_non_exportees_rv(), {
+    session$sendCustomMessage("quotas_non_exportes", length(cles_non_exportees_rv()))
+  }, ignoreInit = TRUE)
 
   cle_enregistrement <- function() {
     no <- cle_lac_potentiel()
-    id <- if (!is.na(no)) no else trimws(input$nom_lac %||% "")
+    id <- if (!is.na(no)) no else nom_lac_effectif()
     paste0(espece_active_rv(), "|", id)
+  }
+
+  # Étape 4 : intrants du quota, avec leur source, pour l'export. Les champs
+  # propres à une autre espèce restent vides (NA).
+  intrants_export <- function() {
+    esp  <- espece_active_rv()
+    a1   <- function(x) if (is.null(x) || length(x) == 0) NA else x[[1]]
+    r    <- results()
+    clim <- esp %in% c("touladi", "dore")
+    tr   <- tryCatch(tair_resolu(),      error = function(e) NULL)
+    gr   <- tryCatch(g_resolu(),         error = function(e) NULL)
+    th   <- tryCatch(therm_resolved(),   error = function(e) NULL)
+    o2   <- tryCatch(o2_resolved(),      error = function(e) NULL)
+    hb   <- tryCatch(habitat_resolved(), error = function(e) NULL)
+    li   <- tryCatch(resolve_linf(linf_resolved()$value, r$sup), error = function(e) NULL)
+    ifa  <- tryCatch(ifa_habitat_raw(),  error = function(e) NULL)
+    k    <- if (!is.null(ifa) && !is.null(ifa$inventaires)) inv_effectif(ifa) else NA
+    date_profil <- if (!is.na(a1(k)) && "date_label" %in% names(ifa$inventaires))
+      as.character(ifa$inventaires$date_label[ifa$inventaires$inv_key == k][1]) else NA
+    src_clim <- function(x) {
+      if (is.null(x)) return(NA)
+      switch(a1(x$source) %||% "",
+             climat = paste0("Info-Climat, ", fmt_annees(x$annees)),
+             lacs   = "onglet Lacs",
+             aucune = "aucune",
+             a1(x$source))
+    }
+    sp  <- input[[paste0("especes_presentes_", esp)]]
+    ii  <- tryCatch(intrants_items(), error = function(e) NULL)
+    list(
+      "Prof. max (m)"          = a1(r$prof_max),
+      "Prof. moy. (m)"         = a1(r$prof_moy),
+      "Conductivité (µS/cm)"   = if (clim) a1(input$conductivite) else NA,
+      "Secchi (m)"             = if (esp == "dore") a1(input$secchi) else NA,
+      "pH"                     = if (esp == "omble") a1(input$ph_eau) else NA,
+      "T° air (°C)"            = if (clim) round(a1(tr$value), 2) else NA,
+      "Source T° air"          = if (clim) src_clim(tr) else NA,
+      "Fenêtre climatique (ans)" = if (clim && identical(a1(tr$source), "climat"))
+                                     n_annees_climat() else NA,
+      "DJC5"                   = if (esp == "dore") round(a1(gr$value)) else NA,
+      "Source DJC5"            = if (esp == "dore") src_clim(gr) else NA,
+      "Linf LT (mm)"           = if (esp == "touladi") round(a1(li$value_lt)) else NA,
+      "Source Linf"            = if (esp == "touladi")
+                                   a1(tryCatch(linf_resolved()$source, error = function(e) NA) %||% li$source)
+                                 else NA,
+      "Thermocline (m)"        = if (clim) round(a1(th$value), 1) else NA,
+      "Source thermocline"     = if (clim) a1(th$source) else NA,
+      "O2 : m sous 5 ppm"      = if (esp == "omble") a1(o2$value) else NA,
+      "Source O2"              = if (esp == "omble") a1(o2$source) else NA,
+      "T°/O2 : m inadéquats"   = if (esp == "omble") a1(hb$value) else NA,
+      "Date du profil"         = date_profil,
+      "Espèces présentes"      = if (length(sp) == 0) "aucune autre espèce cochée"
+                                 else paste(libelles_especes(sp, esp), collapse = ", "),
+      "Tributaire/émissaire"   = if (esp == "omble") a1(input$tributaire_emissaire_omble) else NA,
+      "Camps/chalets"          = if (esp == "omble") a1(input$nb_chalets_omble) else NA,
+      "Données utilisées (modèle de référence)" =
+        if (is.null(ii)) NA else paste(vapply(ii$items, `[[`, character(1), "txt"), collapse = " · ")
+    )
+  }
+
+  # Point 8 et Q10 (2026-12-15) : l'onglet « Modèles » de l'export est
+  # remplacé par une colonne texte de l'onglet Détails, une ligne par quota :
+  # quota recommandé de chaque modèle et de chaque grille disponible, chacun à
+  # son taux recommandé (comme le tableau « Détail par modèle »). Garde ce que
+  # donnaient les autres méthodes, utile quand le quota révisé suit une
+  # méthode régionale. Les modèles indisponibles sont omis.
+  quotas_modeles_txt <- function() {
+    r  <- results(); qb <- quota_base()
+    if (is.na(qb$sup)) return(NA_character_)
+    mods <- vapply(names(config()$modeles), function(k) {
+      v <- r[[k]]$rendement_ha
+      if (is.null(v) || is.na(v)) return(NA_character_)
+      paste0(config()$modeles[[k]]$nom, " ",
+             fmt_int(v * taux_reco(config()$modeles[[k]]) / 100 * qb$sup),
+             if (identical(k, qb$ref_m$cle)) " (référence)" else "")
+    }, character(1))
+    regs <- vapply(regions_actives(), function(g) {
+      v <- as.numeric(g$val)
+      if (is.na(v)) NA_character_ else paste0(g$nom, " ", fmt_int(v * PCT_RENDEMENT / 100 * qb$sup))
+    }, character(1))
+    x <- c(mods, regs); x <- x[!is.na(x)]
+    if (length(x) == 0) NA_character_ else paste(x, collapse = " · ")
+  }
+
+  # Point 8 : région administrative du lac, pour l'onglet Résumé. Colonne
+  # « Région » de l'onglet Lacs si elle est lue, sinon préfixe du no d'UE
+  # (« 08-07204-IPE » -> « 08 »). NA pour un lac saisi à la main.
+  region_lac <- function(no) {
+    pb <- tryCatch(pothal_brut(), error = function(e) NULL)
+    if (is.null(pb) || is.null(pb$lacs) || is.na(no) || !("nolac" %in% names(pb$lacs)))
+      return(NA_character_)
+    l <- pb$lacs[!is.na(pb$lacs$nolac) & normaliser_nolac(pb$lacs$nolac) == no, , drop = FALSE]
+    if (nrow(l) == 0) return(NA_character_)
+    col_reg <- grep("r.gion", names(l), ignore.case = TRUE, value = TRUE)
+    v <- if (length(col_reg) > 0) as.character(l[[col_reg[1]]]) else character(0)
+    v <- v[!is.na(v) & nzchar(trimws(v))]
+    if (length(v) > 0) return(trimws(v[1]))
+    if ("ue_min" %in% names(l) && !is.na(l$ue_min[1])) sub("-.*$", "", as.character(l$ue_min[1]))
+    else NA_character_
+  }
+
+  # Point 8 : territoire (fichier d'exploitation), seulement si les données
+  # d'exploitation sont celles du même lac. NA sinon.
+  territoire_lac <- function(corr) {
+    if (!(corr %in% c("identique", "non_verifiable"))) return(NA_character_)
+    b <- tryCatch(exploit_edited_rv(), error = function(e) NULL)
+    if (is.null(b) || !("territoire" %in% names(b))) return(NA_character_)
+    v <- as.character(b$territoire); v <- v[!is.na(v) & nzchar(trimws(v))]
+    if (length(v) > 0) v[1] else NA_character_
+  }
+
+
+  # Empiler deux tableaux de quotas (session et reprise) : colonnes absentes
+  # complétées par NA ; types différents ramenés au texte.
+  empiler <- function(a, b) {
+    if (nrow(a) == 0) return(b)
+    if (nrow(b) == 0) return(a)
+    tryCatch(dplyr::bind_rows(a, b), error = function(e) {
+      communs <- intersect(names(a), names(b))
+      for (col in communs) if (!identical(class(a[[col]]), class(b[[col]]))) {
+        a[[col]] <- as.character(a[[col]]); b[[col]] <- as.character(b[[col]])
+      }
+      dplyr::bind_rows(a, b)
+    })
   }
 
   observeEvent(input$btn_enregistrer_quota, {
@@ -5543,30 +6756,44 @@ server <- function(input, output, session) {
     no <- cle_lac_potentiel()
     ligne <- data.frame(
       cle                             = cle_enregistrement(),
-      .taux                           = qb$pct,   # interne : restaure le taux ; non exporté
+      # interne, non exporté : quota saisi (NA = suivait le quota recommandé)
+      .q_saisi                        = q_rev_rv(),
+      # Point 8 : région et territoire, repris dans l'onglet Résumé
+      "Région"                        = region_lac(no),
+      "Territoire"                    = territoire_lac(corr),
       "Espèce"                        = config()$nom,
       "No lac"                        = if (is.na(no)) NA_character_ else no,
-      "Nom du lac"                    = trimws(input$nom_lac %||% ""),
+      "Nom du lac"                    = nom_lac_effectif(),
       "Superficie (ha)"               = qb$sup,
       # Traçabilité (B6, 2026-09-29) : de quel modèle et de quel taux vient le quota
       "Modèle de référence"           = qb$ref_m$nom,
-      "Rendement max. (kg/ha)"        = round(qb$max_ha, 3),
+      "Rendement de base (kg/ha)"     = round(qb$max_ha, 3),
+      "Taux recommandé (%)"           = qb$pct_reco,
       "Quota recommandé (kg/an)"      = qb$q_reco,
-      "Taux révisé (%)"               = qb$pct,
+      "Quotas des modèles (kg/an)"    = quotas_modeles_txt(),
       "Quota révisé (kg/an)"          = qb$q_rev,
+      "Taux révisé (%)"               = qb$pct,
+      "Justification"                 = trimws(input$justif_quota %||% ""),
       "Quota actuel (kg/an)"          = quota_actuel_val(),
       "Masse moyenne prélevée (kg/an)" = if (a_obs) round(moy(df_obs$masse_totale_kg)) else NA_real_,
       "Succès moy. (n/j-p)"           = if (a_obs) round(moy(df_obs$succes), 3) else NA_real_,
       "Période exploitation"          = periode,
       "Note exploitation"             = note_obs,
-      "Enregistré le"                 = format(Sys.time(), "%Y-%m-%d %H:%M"),
       check.names = FALSE, stringsAsFactors = FALSE
     )
+    # Étape 4 : intrants, sources, version et date
+    ligne <- cbind(ligne,
+                   as.data.frame(intrants_export(), check.names = FALSE, stringsAsFactors = FALSE),
+                   data.frame("Version AquaQuota" = VERSION_APP,
+                              "Enregistré le"     = format(Sys.time(), "%Y-%m-%d %H:%M"),
+                              check.names = FALSE, stringsAsFactors = FALSE))
+    # Réenregistrer le même lac pour la même espèce remplace sa ligne (Q1)
     tab <- quotas_enregistres_rv()
     if (nrow(tab) > 0) tab <- tab[tab$cle != ligne$cle, , drop = FALSE]
-    quotas_enregistres_rv(rbind(tab, ligne))
-    # Quotas non exportés : active l'avertissement du navigateur à la fermeture
-    session$sendCustomMessage("quotas_non_exportes", 1L)
+    quotas_enregistres_rv(empiler(tab, ligne))
+    # Quotas non exportés (point 7) : la clé rejoint la liste ; l'observateur
+    # de cles_non_exportees_rv() avertit le navigateur
+    cles_non_exportees_rv(union(cles_non_exportees_rv(), ligne$cle))
     showNotification(paste0("Quota enregistré : ", ligne[["Nom du lac"]], " (", config()$nom, ")."),
                      type = "message", duration = 3)
   })
@@ -5578,7 +6805,10 @@ server <- function(input, output, session) {
     l <- tab[tab$cle == cle_enregistrement(), , drop = FALSE]
     if (nrow(l) == 0) return(NULL)
     qb <- quota_base()
-    a_jour <- !is.na(qb$q_rev) && isTRUE(l[["Quota révisé (kg/an)"]][1] == qb$q_rev)
+    j_enr  <- l[["Justification"]][1] %||% ""
+    if (is.na(j_enr)) j_enr <- ""
+    a_jour <- !is.na(qb$q_rev) && isTRUE(as.numeric(l[["Quota révisé (kg/an)"]][1]) == qb$q_rev) &&
+              identical(trimws(input$justif_quota %||% ""), j_enr)
     span(class = paste("statut-enreg", if (!a_jour) "perime"),
          if (a_jour) paste0("\u2713 Enregistré (", l[["Enregistré le"]][1], ")")
          else paste0("Modifié depuis l'enregistrement (", fmt_int(l[["Quota révisé (kg/an)"]][1]),
@@ -5593,9 +6823,12 @@ server <- function(input, output, session) {
   observeEvent(list(lac_courant_rv(), espece_active_rv(), saisie_libre_rv()), {
     tab <- quotas_enregistres_rv()
     l   <- if (nrow(tab) > 0) tab[tab$cle == cle_enregistrement(), , drop = FALSE] else tab
-    p   <- if (nrow(l) > 0) l[[".taux"]][1] else PCT_RECOMMANDE
-    pct_rv(p)
-    updateNumericInput(session, "pct_manual", value = p)
+    # Étape 4 : quota saisi pour ce lac (NA = suit le quota recommandé) et
+    # justification enregistrée, sinon champ vide
+    q <- if (nrow(l) > 0) suppressWarnings(as.numeric(l[[".q_saisi"]][1])) else NA_real_
+    q_rev_rv(if (length(q) == 1) q else NA_real_)
+    j <- if (nrow(l) > 0 && "Justification" %in% names(l)) l[["Justification"]][1] else ""
+    updateTextAreaInput(session, "justif_quota", value = if (is.na(j)) "" else j)
   }, ignoreInit = TRUE)
 
   # ---------------------------------------------------------------------------
@@ -5628,7 +6861,9 @@ server <- function(input, output, session) {
     else paste0("Parametre", if (!is.null(dt) && !is.na(dt)) paste0(" ", dt) else "")
   }
 
-  output$intrants_ui <- renderUI({
+  # Étape 4 : les éléments sont calculés dans un réactif, réutilisé par
+  # l'export (colonne « Données utilisées »).
+  intrants_items <- reactive({
     calc_fait <- isTRUE(calc_valide_rv()) &&
                  !is.null(tryCatch(results(), error = function(e) NULL))
     if (!calc_fait) return(NULL)
@@ -5697,8 +6932,10 @@ server <- function(input, output, session) {
       },
       grp = {
         esp <- input[[paste0("especes_presentes_", espece_active_rv())]]
-        el(if (length(esp) == 0) "Aucune autre espèce cochée"
-           else paste0(length(esp), " espèce(s) cochée(s)"))
+        # Étape 3 : espèces nommées plutôt que « n espèce(s) cochée(s) »
+        noms <- libelles_especes(esp, espece_active_rv())
+        el(if (length(esp) == 0) "Espèces : aucune autre espèce cochée"
+           else paste0("Espèces : ", paste(noms, collapse = ", ")))
       },
       pH = if (!is.na(input$ph_eau))
              el(paste0("pH ", fmt_nb(input$ph_eau, 2), " (", source_param(lg, "ph", input$ph_eau), ")"))
@@ -5706,7 +6943,8 @@ server <- function(input, output, session) {
       o2_pct_reduction = {
         o2 <- tryCatch(o2_resolved(), error = function(e) NULL)
         if (is.null(o2) || is.na(o2$value)) el("O\u2082 : aucune donnée (réduction non appliquée)")
-        else el(paste0("O\u2082 : ", fmt_nb(o2$value, 1), " m sous 5 ppm"))
+        else el(paste0("O\u2082 : ", fmt_m(o2$value), " m sous 5 ppm (comptage par mètre",
+                       texte_non_evalue(o2$z_bas, o2$non_evalue), ")"))
       },
       tributaire_absent = el(paste0("Tributaire/émissaire : ",
                                     input$tributaire_emissaire_omble %||% "inconnu")),
@@ -5714,7 +6952,14 @@ server <- function(input, output, session) {
                      el(paste0(fmt_int(input$nb_chalets_omble), " camp(s)/chalet(s)")) else NULL,
       NULL))
     items <- Filter(Negate(is.null), items)
-    n_theo <- sum(vapply(items, `[[`, logical(1), "theo"))
+    list(items = items, n_theo = sum(vapply(items, `[[`, logical(1), "theo")))
+  })
+
+  output$intrants_ui <- renderUI({
+    ii <- intrants_items()
+    if (is.null(ii)) return(NULL)
+    items  <- ii$items
+    n_theo <- ii$n_theo
 
     div(class = "intrants-box",
       div(class = "intrants-titre",
@@ -5789,25 +7034,54 @@ server <- function(input, output, session) {
   # Les clés diffèrent d'une espèce à l'autre : on repart de zéro
   observeEvent(espece_active_rv(), modeles_compares_rv(character(0)), ignoreInit = TRUE)
 
-  #' Répartit des étiquettes en couloirs sans chevauchement.
+  #' Répartit des étiquettes sans chevauchement : ancrage, puis couloirs.
   #' Largeur estimée en % de la piste (~0,75 % par caractère à ~11,5 px sur
   #' une piste de ~850 px) — approximation d'affichage seulement.
-  #' @return vecteur d'indices de couloir (0 = le plus proche de la ligne)
+  #'
+  #' Ancrage (révision 2026-12-15) : deux repères voisins (ex. quota
+  #' recommandé et quota révisé à quelques kg/an) étaient empilés en deux
+  #' couloirs, et le trait du couloir du haut traversait l'étiquette du bas.
+  #' Maintenant, quand deux étiquettes centrées se chevauchent, celle de gauche
+  #' se termine à son repère (« droite ») et celle de droite commence au sien
+  #' (« gauche ») : elles restent côte à côte dans le même couloir, chacune
+  #' du côté de son trait. Un couloir supérieur ne sert qu'en dernier recours.
+  #' Près des bords de la piste, l'ancrage garde l'étiquette dans la carte.
+  #' @return list(couloir = indices (0 = le plus proche de la ligne),
+  #'              ancre = "centre" | "gauche" (commence au repère) |
+  #'                      "droite" (se termine au repère))
   couloirs_etiquettes <- function(x_pct, textes, n_max = 4L) {
-    n <- length(x_pct); if (n == 0) return(integer(0))
-    larg <- nchar(textes) * 0.75 + 1.5
-    occ  <- vector("list", n_max)
-    res  <- integer(n)
-    for (i in order(x_pct)) {
-      g <- x_pct[i] - larg[i] / 2; d <- x_pct[i] + larg[i] / 2
+    n <- length(x_pct)
+    if (n == 0) return(list(couloir = integer(0), ancre = character(0)))
+    larg  <- nchar(textes) * 0.75 + 1.5
+    ancre <- rep("centre", n)
+    ancre[x_pct < 8]  <- "gauche"
+    ancre[x_pct > 92] <- "droite"
+    bornes <- function(i, a = ancre[i]) switch(a,
+      centre = c(x_pct[i] - larg[i] / 2, x_pct[i] + larg[i] / 2),
+      gauche = c(x_pct[i] - 0.5, x_pct[i] - 0.5 + larg[i]),
+      droite = c(x_pct[i] + 0.5 - larg[i], x_pct[i] + 0.5))
+    chevauche <- function(a, b) !(a[2] < b[1] || a[1] > b[2])
+    ord <- order(x_pct)
+    # Voisins qui se chevauchent : écarter les étiquettes de part et d'autre
+    for (j in seq_len(n - 1L)) {
+      i1 <- ord[j]; i2 <- ord[j + 1L]
+      if (chevauche(bornes(i1), bornes(i2))) {
+        if (ancre[i1] != "gauche") ancre[i1] <- "droite"
+        if (ancre[i2] != "droite") ancre[i2] <- "gauche"
+      }
+    }
+    occ <- vector("list", n_max)
+    res <- integer(n)
+    for (i in ord) {
+      b <- bornes(i)
       k <- 1L
-      while (k <= n_max && any(vapply(occ[[k]], function(iv) !(d < iv[1] || g > iv[2]), logical(1))))
+      while (k <= n_max && any(vapply(occ[[k]], function(iv) chevauche(b, iv), logical(1))))
         k <- k + 1L
       if (k > n_max) k <- n_max   # dernier couloir : chevauchement accepté
-      occ[[k]] <- c(occ[[k]], list(c(g, d)))
+      occ[[k]] <- c(occ[[k]], list(b))
       res[i] <- k - 1L
     }
-    res
+    list(couloir = res, ancre = ancre)
   }
 
   output$gauge_rdr_ui <- renderUI({
@@ -5818,7 +7092,7 @@ server <- function(input, output, session) {
     ref_m <- qb$ref_m
 
     q_reco <- qb$q_reco
-    q_rev  <- if (!isTRUE(qb$pct == PCT_RECOMMANDE)) qb$q_rev else NA_real_
+    q_rev  <- if (isTRUE(qb$revise)) qb$q_rev else NA_real_
     q_act  <- quota_actuel_val()
 
     base_exp  <- tryCatch(exploit_edited_rv(), error = function(e) NULL)
@@ -5867,10 +7141,10 @@ server <- function(input, output, session) {
       list(if (!is.na(q_reco)) list(v = q_reco, nom = "Quota recommandé", val = kg(q_reco),
                                    trait = "3px solid #2C3E50", cls = "", sym = NULL)),
       list(if (!is.na(q_rev)) list(v = q_rev,
-                                  nom = paste0("Quota révisé (", qb$pct, " %)"), val = kg(q_rev),
+                                  nom = paste0("Quota révisé (", fmt_nb(qb$pct, 0), " %)"), val = kg(q_rev),
                                   trait = "1.5px solid #2C3E50", cls = "", sym = "rev")),
       lapply(pts, function(p) list(v = p$val, nom = p$nom, val = kg(p$val),
-                                   trait = "1px solid #c3c2b7",
+                                   trait = "1px solid #868E96",
                                    cls = "", sym = p$type))
     ))
     # --- En dessous : quota actuel (trait = limite) et récolte observée
@@ -5889,21 +7163,23 @@ server <- function(input, output, session) {
       if (length(el) == 0) return(list(ui = NULL, h = 0L))
       x  <- vapply(el, function(e) xp(e$v), numeric(1))
       # Largeur d'une étiquette = sa plus longue ligne (nom ou valeur)
-      cl <- couloirs_etiquettes(x, vapply(el, function(e)
+      pl <- couloirs_etiquettes(x, vapply(el, function(e)
               if (nchar(e$nom) >= nchar(e$val)) e$nom else e$val, character(1)))
+      cl <- pl$couloir
       h  <- (max(cl) + 1L) * H + 4L
       ui <- lapply(seq_along(el), function(i) {
         e <- el[[i]]
-        # Ancrage : centré, sauf près des bords (aligné pour rester dans la carte)
-        ancre <- if (x[i] < 8) "transform:translateX(-4px);"
-                 else if (x[i] > 92) "transform:translateX(calc(-100% + 4px));"
-                 else "transform:translateX(-50%);"
+        # Ancrage calculé par couloirs_etiquettes() : centré, ou du côté
+        # opposé au repère voisin (le trait longe alors le bord de l'étiquette)
+        ancre <- switch(pl$ancre[i],
+          gauche = "transform:translateX(-4px);text-align:left;",
+          droite = "transform:translateX(calc(-100% + 4px));text-align:right;",
+          "transform:translateX(-50%);text-align:center;")
         pos_v <- paste0(if (dessus) "bottom:" else "top:", 4L + cl[i] * H, "px;")
         lien  <- paste0(if (dessus) "bottom:0;" else "top:0;", "height:", 4L + cl[i] * H, "px;")
         tagList(
           div(class = paste("lg-etiq", e$cls),
-              style = paste0("left:", round(x[i], 2), "%;", pos_v, ancre,
-                             if (x[i] > 92) "text-align:right;" else if (x[i] >= 8) "text-align:center;" else ""),
+              style = paste0("left:", round(x[i], 2), "%;", pos_v, ancre),
               div(class = "lg-nom", e$nom), div(class = "lg-val", e$val)),
           div(class = "lg-lien",
               style = paste0("left:", round(x[i], 2), "%;", lien, "border-left:", e$trait, ";")))
@@ -5930,9 +7206,9 @@ server <- function(input, output, session) {
     # --- Pied : fenêtre du rendement observé + légende -------------------------
     sel_fen  <- fenetre_rv()
     toggle_n <- if (a_recolte && meme_lac) div(class = "fm-fenetre",
-      radioButtons("kpi_obs_n", label = NULL,
-        choices  = c("5 ans" = "5", "10 ans" = "10", "20 ans" = "20"),
-        selected = if (!is.null(sel_fen)) sel_fen else "5", inline = TRUE)) else NULL
+      selecteur_fenetre("kpi_obs_n",
+        choix    = c("5 ans" = "5", "10 ans" = "10", "20 ans" = "20"),
+        selected = if (!is.null(sel_fen)) sel_fen else "5")) else NULL
     # Période de la récolte observée : sous le sélecteur 5/10/20 ans (v3),
     # plus sur la ligne. Années réellement présentes dans la fenêtre.
     an_obs <- if (!is.na(q_obs)) sort(unique(df_obs$annee)) else integer(0)
@@ -5949,14 +7225,22 @@ server <- function(input, output, session) {
                    paste0("Années couvertes : ", min(an_obs), "\u2013", max(an_obs), " (",
                           length(an_obs), " an", if (length(an_obs) > 1) "s", " de données)")))
 
+    # U4 (étape 3) : la légende ne montre que les repères présents sur la ligne
     leg_trait <- function(style, txt) span(span(class = "lg-leg-trait", style = paste0("border-top:", style, ";")), txt)
+    types_pts <- vapply(pts, `[[`, character(1), "type")
     legende <- div(class = "lg-legende",
-      leg_trait("3px solid #2C3E50", paste0("Recommandé (", PCT_RECOMMANDE, " %)")),
-      span(span(class = "lg-leg-sym", style = "width:9px;height:9px;background:#2C3E50;transform:rotate(45deg);"), "Révisé"),
-      leg_trait("2px dashed #2C3E50", "Quota actuel"),
-      span(span(class = "lg-leg-sym", style = "width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:10px solid #2C3E50;"), "Récolte observée"),
-      span(span(class = "lg-leg-sym", style = "width:11px;height:11px;border-radius:50%;background:#2C3E50;"), "Modèle de référence"),
-      span(span(class = "lg-leg-sym", style = "width:11px;height:11px;border-radius:50%;border:2px solid #5a6b7b;"), "Modèle comparé"))
+      leg_trait("3px solid #2C3E50", paste0("Recommandé (", qb$pct_reco, " %)")),
+      if (!is.na(q_rev))
+        span(span(class = "lg-leg-sym", style = "width:9px;height:9px;background:#2C3E50;transform:rotate(45deg);"), "Révisé"),
+      if (!is.na(q_act)) leg_trait("2px dashed #2C3E50", "Quota actuel"),
+      if (!is.na(q_obs))
+        span(span(class = "lg-leg-sym", style = "width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:10px solid #2C3E50;"), "Récolte observée"),
+      if ("ref" %in% types_pts)
+        span(span(class = "lg-leg-sym", style = "width:11px;height:11px;border-radius:50%;background:#2C3E50;"), "Modèle de référence"),
+      if ("mod" %in% types_pts)
+        span(span(class = "lg-leg-sym", style = "width:11px;height:11px;border-radius:50%;border:2px solid #5a6b7b;"), "Modèle comparé"),
+      if (length(pts) == 0)
+        span(class = "fst-italic", "Cocher des modèles dans le tableau pour les comparer ici."))
 
     div(class = "mb-3 lg-carte",
       tags$strong(style = "font-size:12.5px;", "Positionnement des quotas (kg/an)"),
@@ -5972,8 +7256,9 @@ server <- function(input, output, session) {
     )
   })
 
-  # Tableau — 4 colonnes : Modèle | Max théorique (kg/ha) |
-  # Quota recommandé (kg/an, fixé à 80 % — indépendant de l'outil de calcul) | Note
+  # Tableau — Comparer | Modèle | Rendement de base (kg/ha) |
+  # Quota recommandé (kg/an, au taux recommandé du modèle — indépendant du taux
+  # révisé) | Note
   # La disponibilité (si applicable) est intégrée directement dans la colonne Note.
   output$table_modeles <- DT::renderDT({
     avail     <- model_availability()
@@ -6000,51 +7285,50 @@ server <- function(input, output, session) {
     # La 4e colonne est TOUJOURS calculée à PCT_RECOMMANDE, indépendamment du
     # taux saisi en haut de l'onglet : l'en-tête le dit explicitement pour
     # éviter qu'elle semble contredire le quota estimé lorsque le taux diffère.
-    sketch <- htmltools::withTags(table(
-      class = "display",
-      thead(
-        tr(
+    ths_base <- htmltools::withTags(list(
           th(class = "th-unit", "Comparer"),
           th("Modèle"),
-          th(class = "th-unit", "Max. théorique (kg/ha)"),
           th(class = "th-unit", title = paste0(
-               "Quota recommandé de chaque modèle : ", PCT_RECOMMANDE, " % du maximum ",
-               "théorique × superficie — toujours au taux recommandé, indépendamment ",
-               "du taux saisi en haut de l'onglet."),
+               "Valeur produite par le modèle : rendement maximal soutenu théorique (Lester, ",
+               "Shuter) ou rendement de pêche empirique ou tabulé (autres modèles, grilles)."),
+             "Rendement de base (kg/ha)"),
+          th(class = "th-unit", title = paste0(
+               "Quota recommandé de chaque modèle : rendement de base × taux recommandé × ",
+               "superficie. Taux de ", PCT_RECOMMANDE, " % pour un RMS théorique, ",
+               PCT_RENDEMENT, " % pour un rendement empirique, un quota de départ ou une ",
+               "grille régionale. Indépendant du taux révisé saisi en haut de l'onglet."),
              "Quota recommandé (kg/an)"),
-          th("Note")
-        )
-      )
-    ))
+          th("Note")))
+    sketch <- htmltools::withTags(table(class = "display", thead(tr(ths_base))))
 
     # Modèles de l'espèce active (ordre = cascade ; le 1er est le modèle de référence)
-    keys_mod <- config()$cascade_reference
+    cascade  <- config()$cascade_reference
+    # R3 (étape 3) : deux groupes de lignes. D'abord le modèle recommandé et ses
+    # replis (ordre de la cascade), ensuite les modèles de comparaison (hors
+    # cascade : comparaison seulement, quota de départ), puis les grilles.
+    est_comp <- vapply(cascade, function(k)
+      isTRUE(config()$modeles[[k]]$comparaison_seulement) ||
+        isTRUE(config()$modeles[[k]]$quota_depart), logical(1))
+    keys_mod <- c(cascade[!est_comp], cascade[est_comp])
     ref_key  <- keys_mod[1]   # modèle RECOMMANDÉ (1er de la cascade)
     # Modèle réellement utilisé pour le quota : le 1er disponible de la cascade.
     # Diffère du recommandé quand une donnée obligatoire manque (2026-09 v2).
     ref_utilise <- if (calc_fait) {
-      m <- modele_reference(tryCatch(results(), error = function(e) NULL), keys_mod, config()$modeles)
+      m <- modele_reference(tryCatch(results(), error = function(e) NULL), cascade, config()$modeles)
       if (is.null(m)) NA_character_ else m$cle
     } else NA_character_
-    lib_mod  <- list(
-      lester        = "Lester et coll. 2021",
-      shuter        = "Shuter et coll. 1998",
-      ime           = "IME (Ryder 1965 + OMNR 1982)",
-      touladi_valin = "Valin 1998",                     # Touladi (IME/TDS, coeff. réajustés)
-      lester_savi   = "Lester et coll. 2002 (éq. 6/14)",
-      valin         = "Valin / Vaillancourt 1998",       # Doré (IME/TDS)
-      vezina        = "Vézina 1978",
-      archambault   = "Archambault 1988/2009",
-      omble_valin   = "Valin et Vaillancourt 1998",
-      omble_boivin  = "Vaillancourt et Boivin 2000"
-    )
+    # Noms lus dans le registre (2026-12-14) : une seule source pour le
+    # tableau, les cartes, la figure et la page Information.
     label_mod <- function(k) {
-      lab <- lib_mod[[k]]
+      lab <- config()$modeles[[k]]$nom %||% k
       # (2026-09 v2) Le 1er modèle garde TOUJOURS la mention « recommandé »,
       # même s'il est indisponible ; le modèle de repli effectivement utilisé
       # est alors marqué « utilisé en référence ».
-      if (identical(k, ref_key)) paste0(lab, " (recommandé)")
-      else if (identical(k, ref_utilise)) paste0(lab, " (utilisé en référence)")
+      # Q3 (2026-12-15) : pastille sur la même ligne que le nom, au lieu
+      # d'un suffixe entre parenthèses qui passait à la ligne
+      if (identical(k, ref_key)) paste0(lab, " <span class='pastille-mod'>recommandé</span>")
+      else if (identical(k, ref_utilise))
+        paste0(lab, " <span class='pastille-mod'>utilisé en référence</span>")
       else lab
     }
 
@@ -6061,7 +7345,7 @@ server <- function(input, output, session) {
       df_empty <- data.frame(
         "Comparer"                  = rep("", n_mod),
         "Modèle"                    = vapply(keys_mod, label_mod, character(1)),
-        "Max. théorique (kg/ha)"    = rep("—", n_mod),
+        "Rendement de base (kg/ha)" = rep("—", n_mod),
         "Quota recommandé (kg/an)" = rep("—", n_mod),
         # Avant qu'un lac soit identifié : pas de liste d'intrants manquants
         # (2026-09-29) — elle couvrait tout le tableau dès l'ouverture
@@ -6106,7 +7390,7 @@ server <- function(input, output, session) {
     tt_ime    <- paste0("Indice morpho-édaphique (Ryder 1965). Estime le rendement total de la communauté à partir du ratio SDT / profondeur moyenne (MEI), puis attribue ",
                         if (!is.null(part_cfg) && !is.na(part_cfg)) paste0(round(part_cfg * 100), " % à l'espèce (", esp_nom, ")") else "une part à l'espèce",
                         " selon OMNR 1982. Intrants : SDT, profondeur moyenne.")
-    tt_reg    <- "Rendement régional fixe (kg/ha) issu de documents régionaux du ministère. Valeur de référence par région et type de communauté, indépendante des paramètres du lac. Références dans l'onglet « Information »."
+    tt_reg    <- paste0("Rendement régional fixe (kg/ha) issu de documents régionaux du ministère. Valeur tabulée par région et type de communauté, indépendante des paramètres du lac : le quota recommandé la prend à ", PCT_RENDEMENT, " %. Références dans l'onglet « Information ».")
     tt_lester_savi <- paste0(
       "Modèle bioénergétique de référence pour le Doré (Lester et coll. 2002). Estime l'habitat thermo-optique (TOHA) à partir de la morphométrie, du Secchi et de la thermocline, puis le rendement (MSY) via les solides dissous totaux (SDT) et les degrés-jours (G). ",
       "TOHA (P_TOHA) : indice d'habitat thermo-optique, sans unité (0 à 1). ",
@@ -6115,19 +7399,24 @@ server <- function(input, output, session) {
       "G : degrés-jours cumulés (base 5 °C), saisis en valeur brute et divisés par 1000 dans la formule du rendement. ",
       "Intrants : superficie, prof. max, prof. moyenne, SDT, Secchi, degrés-jours (G) ; thermocline observée ou repli théorique (T° air)."
     )
-    tt_valin  <- "Modèle empirique régional (Valin / Vaillancourt 1998, Saguenay–Lac-Saint-Jean). Indice morpho-édaphique (IME = SDT / prof. moyenne) puis part Doré (32 %). Intrants : SDT, profondeur moyenne ; repli à 0,60 kg/ha (lacs ≥ 20 ha) si la conductivité et la profondeur moyenne manquent toutes deux."
-    tt_touladi_valin <- "Modèle empirique régional (Valin 1998, Saguenay–Lac-Saint-Jean) — mêmes coefficients IME réajustés que le Valin du Doré (0,66 / 0,466), mais part Touladi (25 %) au lieu de 32 %. Intrants : SDT, profondeur moyenne. Aucun repli documenté si donnée insuffisante — modèle alors indisponible."
-    tt_vezina <- "Régression puissance-exponentielle du rendement optimal en fonction de la profondeur moyenne seule (83 lacs, Vézina 1978). Base commune de Valin et Vaillancourt. Non valide sous ~2 m de profondeur moyenne. Intrants : profondeur moyenne."
+    tt_valin  <- "Modèle empirique régional (Valin 1995, Saguenay–Lac-Saint-Jean). Indice morpho-édaphique (IME = SDT / prof. moyenne) puis part Doré (32 %). Intrants : SDT, profondeur moyenne ; repli à 0,60 kg/ha (lacs ≥ 20 ha) si la conductivité et la profondeur moyenne manquent toutes deux."
+    tt_touladi_valin <- "Modèle empirique régional (Valin 1995, Saguenay–Lac-Saint-Jean) — mêmes coefficients IME réajustés que le Valin du Doré (0,66 / 0,466), mais part Touladi (25 %) au lieu de 32 %. Intrants : SDT, profondeur moyenne. Aucun repli documenté si donnée insuffisante — modèle alors indisponible."
+    tt_vezina <- "Régression puissance-exponentielle du rendement optimum (récolte permissible déterminée à partir des statistiques de pêche, avec une règle de conservation) en fonction de la profondeur moyenne seule (83 lacs des parcs et réserves, Vézina 1978). Base de Valin 1995 et de Vaillancourt et Boivin 2000. Non valide sous 2 m ; échantillon de 1,8 à 17,4 m, extrapolation au-delà. Intrants : profondeur moyenne."
     tt_archambault <- paste0(
       "Houde 1982, adaptation Archambault 1988/2009. Table exacte (<40 ha) ou formule fermée (≥40 ha) selon la superficie et le groupe d'espèces présentes (allopatrie/cyprins/catostomes/perchaude). ",
       "Association doré ou brochet : valeur fixe 0,5 kg/ha/an. N'inclut pas achigan/barbotte (non couverts par la source). Intrants : superficie, espèces présentes."
     )
     tt_valin_omble <- paste0(
-      "Valin 1998 (Saguenay–Lac-Saint-Jean), dans la version modifiée par Vaillancourt (30 juillet 1998). Cascade de réductions % successives sur la base Vézina : espèces présentes, pH < 5, oxygène dissous, absence de tributaire/émissaire, camp/chalet. ",
+      "Valin 1995 (Saguenay–Lac-Saint-Jean). Cascade de réductions % successives sur la base Vézina : espèces présentes (grand brochet 100 %, ménés et/ou catostomes 50 %...), pH < 5, oxygène dissous (mètres sous 5 ppm, comptés par lecture), absence de tributaire/émissaire, camp/chalet. ",
       "Chaque réduction optionnelle (pH, O2, tributaire, chalets) n'est appliquée que si la donnée est disponible. ",
-      "Apports de la version Vaillancourt : domaine de validité restreint à 2,0-25,9 m de profondeur moyenne, et palier \"ménés/catostomes seuls\" porté à 60 % (plage documentée 50-70 %, valeur par défaut non sourcée). ",
+      "Domaine de validité : 2,0 à 25,9 m de profondeur moyenne (borne de Vaillancourt 1998). ",
       "Intrants : profondeur moyenne, espèces présentes."
     )
+    tt_gelinas <- paste0(
+      "Valin-Gélinas (méthode régionale non publiée, N. Gélinas). Même cascade que Valin 1995, sauf l'étape de l'oxygène : ",
+      "la réduction porte sur l'épaisseur d'eau qui ne remplit pas les deux critères à la fois (T < 18 °C et O\u2082 \u2265 5 ppm), ",
+      "dans les 10 premiers mètres ou de 0 à la prof. max, mètres comptés par lecture comme pour Valin. Méthode régionale : jamais référence d'office, mais le quota révisé peut s'en inspirer. ",
+      "Sensible à la date du profil (critère de 18 °C). Intrants : profondeur moyenne, espèces présentes, profil de température et d'oxygène.")
     tt_boivin_omble <- paste0(
       "Vaillancourt et Boivin 2000 (pourvoiries du Saguenay–Lac-Saint-Jean). QUOTA DE DÉPART fixé par une table de codes, et non rendement maximal : le taux de 80 % ne s'applique pas. ",
       "Premier code applicable dans l'ordre du document : absence de tributaire (0), superficie < 2 ha (non considéré), 2 à 5 ha, > 5 ha sans profondeur moyenne, profondeur moyenne < 1,5 m, 1,5 à 2,5 m, puis 70 % de Vézina. Valeurs réduites si le meunier est présent (21 % de Vézina). ",
@@ -6204,6 +7493,14 @@ server <- function(input, output, session) {
       if (nchar(r$omble_valin$note) > 0) paste0(base, " | ", r$omble_valin$note) else base
     } else if (!is.null(r$omble_valin)) paste0("\u26a0 ", r$omble_valin$note) else ""
 
+    note_gelinas <- if (!is.null(r$omble_gelinas) && !is.na(r$omble_gelinas$rendement_ha)) {
+      hb <- tryCatch(habitat_resolved(), error = function(e) NULL)
+      base <- paste0("Base Vézina = ", fmt_nb(r$omble_gelinas$base_vezina), " kg/ha",
+                     if (!is.null(hb) && !is.na(hb$value))
+                       paste0(" | habitat T°/O\u2082 : ", hb$source) else "")
+      if (nchar(r$omble_gelinas$note) > 0) paste0(base, " | ", r$omble_gelinas$note) else base
+    } else if (!is.null(r$omble_gelinas)) paste0("\u26a0 ", r$omble_gelinas$note) else ""
+
     note_boivin_omble <- if (!is.null(r$omble_boivin) && !is.na(r$omble_boivin$rendement_ha)) {
       r$omble_boivin$note
     } else if (!is.null(r$omble_boivin)) paste0("\u26a0 ", r$omble_boivin$note) else ""
@@ -6221,12 +7518,14 @@ server <- function(input, output, session) {
                      touladi_valin = tt_touladi_valin,
                      lester_savi = tt_lester_savi, valin = tt_valin,
                      vezina = tt_vezina, archambault = tt_archambault,
-                     omble_valin = tt_valin_omble, omble_boivin = tt_boivin_omble)
+                     omble_valin = tt_valin_omble, omble_gelinas = tt_gelinas,
+                     omble_boivin = tt_boivin_omble)
     note_lib <- list(lester = note_lester, shuter = note_shuter, ime = note_ime,
                      touladi_valin = note_touladi_valin,
                      lester_savi = note_lester_savi, valin = note_valin,
                      vezina = note_vezina, archambault = note_archambault,
-                     omble_valin = note_valin_omble, omble_boivin = note_boivin_omble)
+                     omble_valin = note_valin_omble, omble_gelinas = note_gelinas,
+                     omble_boivin = note_boivin_omble)
     val_mod  <- vapply(keys_mod, function(k) {
       res <- r[[k]]
       if (is.null(res) || is.na(res$rendement_ha)) NA_real_ else res$rendement_ha
@@ -6249,17 +7548,27 @@ server <- function(input, output, session) {
     note_modele <- function(k) {
       res <- r[[k]]
       if (is.null(res) || is.na(res$rendement_ha)) return("")
-      avert <- res$note %||% ""
-      if (length(avert) != 1 || is.na(avert)) avert <- ""
+      # T1 (étape 3) : un modèle qui déclare « avertissement » sépare son
+      # information (note, sans symbole) de sa mise en garde (symbole d'alerte).
+      # Les autres renvoient seulement des mises en garde dans « note ».
+      propre <- function(x) if (is.null(x) || length(x) != 1 || is.na(x)) "" else x
+      if (!is.null(res$avertissement)) {
+        info  <- propre(res$note)
+        avert <- propre(res$avertissement)
+      } else {
+        info  <- ""
+        avert <- propre(res$note)
+      }
+      # B13 : rendement de Lester hors de la plage des lacs du tableau 3
+      if (identical(k, "lester") &&
+          (res$rendement_ha < PLAGE_LESTER_2021[1] || res$rendement_ha > PLAGE_LESTER_2021[2]))
+        avert <- paste(Filter(nzchar, c(avert, paste0(
+          "rendement hors de la plage publiée (", fmt_nb(PLAGE_LESTER_2021[1]), " à ",
+          fmt_nb(PLAGE_LESTER_2021[2]), " kg/ha) : vérifier Linf et T° de l'air"))),
+          collapse = " ; ")
       court <- switch(k,
         lester      = paste0("Linf : ", linf_libelle()$txt,
-                             " · thermocline ", res$Dth_source %||% "—",
-                             # B13 : hors de la plage des lacs du tableau 3 de Lester
-                             if (res$rendement_ha < PLAGE_LESTER_2021[1] ||
-                                 res$rendement_ha > PLAGE_LESTER_2021[2])
-                               paste0(" · \u26a0 hors de la plage publiée (",
-                                      fmt_nb(PLAGE_LESTER_2021[1]), "\u2013", fmt_nb(PLAGE_LESTER_2021[2]),
-                                      " kg/ha) : vérifier Linf et T° air") else ""),
+                             " · thermocline ", res$Dth_source %||% "—"),
         lester_savi = paste0("Thermocline ", res$Dth_source %||% "—"),
         ime         = "Rendement communautaire partitionné — peu prédictif dans les lacs à accès contrôlé du Québec (Loranger 1986)",
         vezina      = "Profondeur moyenne seule, sans ajustement pour les espèces",
@@ -6267,11 +7576,19 @@ server <- function(input, output, session) {
         shuter        = "Régression superficie × SDT",
         touladi_valin = "Indice morpho-édaphique, part Touladi 25 %",
         valin         = "Indice morpho-édaphique, part Doré 32 %",
-        archambault = if (!is.null(res$categorie)) paste0("Catégorie : ", res$categorie) else "",
-        omble_valin = if (!is.null(res$pct_especes)) paste0("Réduction espèces : ", res$pct_especes, " %") else "",
-        omble_boivin = "Quota de départ, sans taux de 80 %",
+        # T3 : la catégorie et les réductions sont déjà dans la note du modèle
+        archambault = "",
+        omble_valin = "",
+        omble_gelinas = {
+          hb <- tryCatch(habitat_resolved(), error = function(e) NULL)
+          paste0("Méthode régionale",
+                 if (!is.null(hb) && !is.na(hb$value))
+                   paste0(" · ", fmt_m(hb$value), " m inadéquats") else "")
+        },
+        omble_boivin = "Quota de départ",
         "")
-      paste(Filter(nzchar, c(court, if (nzchar(avert)) paste0("\u26a0 ", avert))), collapse = " · ")
+      paste(Filter(nzchar, c(court, info, if (nzchar(avert)) paste0("\u26a0 ", avert))),
+            collapse = " · ")
     }
     note_cellule <- function(court, detail) {
       ic <- if (nzchar(detail))
@@ -6294,15 +7611,13 @@ server <- function(input, output, session) {
     all_vals <- c(val_mod, reg_vals)
 
     fmt_v  <- function(v) fmt_nb(v)
-    # Quota recommandé : toujours fixé à 80 % (PCT_RECOMMANDE) du rendement maximal
-    # théorique, indépendamment du % choisi dans l'outil de calcul du rendement.
-    # Exception (2026-09) : un modele « quota de depart » (quota_depart = TRUE)
-    # fournit deja un quota -> facteur 1, pas PCT_RECOMMANDE. Un facteur par
-    # ligne, dans l'ordre de all_vals (modeles puis grilles regionales).
-    fact_reco <- c(vapply(keys_mod, function(k)
-                     if (isTRUE(config()$modeles[[k]]$quota_depart)) 1 else PCT_RECOMMANDE / 100,
-                     numeric(1)),
-                   rep(PCT_RECOMMANDE / 100, length(reg_vals)))
+    # Quota recommandé de chaque ligne : taux recommandé du modèle (taux_reco(),
+    # règle du 2026-12-14) × rendement de base × superficie, indépendamment du
+    # taux révisé. Un facteur par ligne, dans l'ordre de all_vals (modèles puis
+    # grilles régionales, valeurs tabulées : PCT_RENDEMENT).
+    fact_reco <- c(vapply(keys_mod, function(k) taux_reco(config()$modeles[[k]]) / 100,
+                          numeric(1)),
+                   rep(PCT_RENDEMENT / 100, length(reg_vals)))
     fmt_qn_reco <- function(v) fmt_int(v * fact_reco * sup)
 
 
@@ -6315,36 +7630,93 @@ server <- function(input, output, session) {
                                       vapply(reg_keys, function(k) case_cmp(paste0("reg:", k)),
                                              character(1))),
       "Modèle"                    = c(nom_mod, reg_noms_tip),
-      "Max. théorique (kg/ha)"    = fmt_v(all_vals),
+      "Rendement de base (kg/ha)" = fmt_v(all_vals),
       "Quota recommandé (kg/an)" = fmt_qn_reco(all_vals),
       "Note"                      = c(note_mod,
                                       if (length(reg_noms) > 0) reg_notes else character(0)),
+      # R3 (étape 3) : colonnes cachées — groupe de la ligne, ligne de référence
+      # Point 3 (2026-12-15) : un seul groupe, sans séparer les méthodes
+      # régionales et les quotas de départ (la colonne Note les nomme). L'ordre
+      # des lignes ne change pas : cascade, puis hors cascade, puis grilles.
+      "Groupe" = rep("Modèles et grilles disponibles", length(keys_mod) + length(reg_vals)),
+      ".ref"   = c(as.integer(keys_mod %in% ref_utilise), rep(0L, length(reg_vals))),
       check.names     = FALSE,
       stringsAsFactors = FALSE
     )
 
+    sketch_groupes <- htmltools::withTags(table(class = "display",
+      thead(tr(ths_base, th("Groupe"), th("ref")))))
+
     dt_out <- DT::datatable(df,
-      escape    = FALSE,
-      container = sketch,
-      selection = "none",   # voir état vide ci-dessus
-      options   = c(opts_base, list(
+      escape     = FALSE,
+      container  = sketch_groupes,
+      selection  = "none",   # voir état vide ci-dessus
+      # Lignes d'en-tête de groupe insérées au dessin (sans l'extension
+      # RowGroup, absente de certaines installations de DT)
+      options    = c(opts_base, list(
         ordering = FALSE,
+        drawCallback = DT::JS(
+          "function(settings) {",
+          "  var api = this.api(), rows = api.rows({page: 'current'}).nodes(), last = null;",
+          "  $(rows).parent().find('tr.groupe-ligne').remove();",
+          "  api.column(5, {page: 'current'}).data().each(function(groupe, i) {",
+          "    if (last !== groupe) {",
+          "      $(rows).eq(i).before('<tr class=\"groupe-ligne\"><td colspan=\"5\">' + groupe + '</td></tr>');",
+          "      last = groupe;",
+          "    }",
+          "  });",
+          "}"),
         columnDefs = list(
+          # Q3 (2026-12-15) : en-têtes alignés sur leurs valeurs ; nombres à
+          # droite, pour comparer les ordres de grandeur d'un coup d'œil
           list(className = "dt-center", targets = 0, width = "60px"),
           list(className = "dt-left",   targets = 1),
-          list(className = "dt-center", targets = list(2, 3)),
-          list(className = "dt-left",   targets = 4)
+          list(className = "dt-right",  targets = list(2, 3)),
+          list(className = "dt-left",   targets = 4),
+          list(visible = FALSE, targets = list(5, 6))
         )
       )),
       rownames = FALSE,
       class    = "table table-sm table-striped"
     )
+    # Ligne du modèle de référence mise en évidence (R3)
+    dt_out <- DT::formatStyle(dt_out, columns = c("Comparer", "Modèle", "Rendement de base (kg/ha)",
+                                                   "Quota recommandé (kg/an)", "Note"),
+                              valueColumns = ".ref",
+                              backgroundColor = DT::styleEqual(1, "#E3EEF9"))
     dt_out
   })
 
+  # C2 (étape 3) : fourchette des quotas recommandés de toutes les lignes
+  # disponibles (modèles et grilles), chacune à son taux recommandé. Affichée
+  # toujours, sans seuil d'alerte : aucune source ne fixe un écart acceptable.
+  fourchette_quotas <- reactive({
+    qb <- quota_base()
+    if (!qb$calc_fait || is.na(qb$sup) || qb$sup <= 0) return(NULL)
+    r  <- results()
+    q_mod <- vapply(names(config()$modeles), function(k) {
+      v <- r[[k]]$rendement_ha
+      if (is.null(v) || is.na(v)) NA_real_ else v * taux_reco(config()$modeles[[k]]) / 100 * qb$sup
+    }, numeric(1))
+    q_reg <- vapply(regions_actives(), function(g)
+      as.numeric(g$val) * PCT_RENDEMENT / 100 * qb$sup, numeric(1))
+    q <- c(q_mod, q_reg)
+    q <- q[!is.na(q)]
+    if (length(q) == 0) return(NULL)
+    list(min = min(q), max = max(q), n = length(q))
+  })
+
   output$table_note <- renderUI({
-    if (isTRUE(calc_valide_rv()))
-      tags$small(class = "text-muted fst-italic", "Cocher un modèle pour l'ajouter à la figure.")
+    if (!isTRUE(calc_valide_rv())) return(NULL)
+    f <- tryCatch(fourchette_quotas(), error = function(e) NULL)
+    tagList(
+      if (!is.null(f) && f$n > 1)
+        div(class = "fourchette-modeles",
+            paste0("Les ", f$n, " modèles et grilles disponibles donnent de ", fmt_int(f$min),
+                   " à ", fmt_int(f$max), " kg/an (quota recommandé). Quand le lac a des ",
+                   "statistiques de récolte fiables sur plusieurs années, elles priment sur le ",
+                   "calcul théorique.")),
+      tags$small(class = "text-muted fst-italic", "Cocher un modèle pour l'ajouter à la figure."))
   })
 
   output$export_hint_ui <- renderUI({
@@ -6352,46 +7724,178 @@ server <- function(input, output, session) {
                  !is.null(tryCatch(results(), error = function(e) NULL))
     # Après calcul : aucune mention. L'ancienne ligne annonçait
     # « Touladi — Lester 2021 » quelle que soit l'espèce active (retirée 2026-09).
-    n <- nrow(quotas_enregistres_rv())
+    n     <- nrow(quotas_enregistres_rv())
+    n_non <- length(cles_non_exportees_rv())
     div(
       span(class = "export-compte", n),
       span(class = "export-texte",
            if (n == 0) "Aucun quota enregistré — « Enregistrer ce quota » dans la carte Quota révisé"
+           else if (n_non > 0)
+             paste0("quota", if (n > 1) "s", " enregistré", if (n > 1) "s", " dans la session")
            else paste0("quota", if (n > 1) "s", " enregistré", if (n > 1) "s",
-                       " dans la session · perdus à la fermeture, exporter avant de quitter")))
+                       " dans la session · aucun changement depuis le dernier export")),
+      # Point 7 : rappel visible des quotas non exportés
+      if (n_non > 0)
+        span(class = "export-attente", role = "status",
+             title = "La session ne garde rien après la fermeture : exporter avant de quitter.",
+             paste0(n_non, " quota", if (n_non > 1) "s", " non exporté", if (n_non > 1) "s",
+                    " · perdu", if (n_non > 1) "s", " à la fermeture")))
   })
 
+  # Reprise des quotas d'une session précédente (étape 4, Q2). Le fichier est un
+  # export AquaQuota : ses quotas rejoignent la liste de la session. Un quota
+  # déjà présent pour le même lac et la même espèce garde la version de la
+  # session (plus récente). Les champs du panneau ne sont pas remplis : les
+  # intrants viennent d'IFA ; en rechoisissant le lac, le quota révisé et la
+  # justification reprennent les valeurs importées.
+  cles_import <- function(df) {
+    noms_esp <- vapply(REGISTRE_ESPECES, `[[`, character(1), "nom")
+    cle_esp  <- names(noms_esp)[match(as.character(df[["Espèce"]]), noms_esp)]
+    no       <- as.character(df[["No lac"]])
+    no_norm  <- ifelse(is.na(no) | !nzchar(trimws(no)), NA_character_, normaliser_nolac(no))
+    ident    <- ifelse(is.na(no_norm), as.character(df[["Nom du lac"]]), no_norm)
+    list(cle = ifelse(is.na(cle_esp), NA_character_, paste0(cle_esp, "|", ident)), no = no_norm)
+  }
+
+  observeEvent(input$import_quotas, {
+    f <- input$import_quotas
+    res <- tryCatch({
+      onglets <- readxl::excel_sheets(f$datapath)
+      # Point 8 (2026-12-15) : l'onglet « Détails » contient toutes les
+      # colonnes ; les exports antérieurs ont un onglet « Quotas » équivalent.
+      onglet_q <- intersect(c("Détails", "Quotas"), onglets)[1]
+      if (is.na(onglet_q))
+        stop(paste0("onglet « Détails » absent : ce fichier n'est pas un export ", NOM_APP, "."))
+      q <- as.data.frame(readxl::read_excel(f$datapath, sheet = onglet_q),
+                         check.names = FALSE, stringsAsFactors = FALSE)
+      requises <- c("Espèce", "No lac", "Nom du lac", "Quota recommandé (kg/an)",
+                    "Quota révisé (kg/an)")
+      manq <- setdiff(requises, names(q))
+      if (length(manq) > 0) stop(paste0("colonnes absentes : ", paste(manq, collapse = ", "), "."))
+      k <- cles_import(q)
+      q$cle <- k$cle; q[["No lac"]] <- k$no
+      n_ignores <- sum(is.na(q$cle))
+      q <- q[!is.na(q$cle), , drop = FALSE]
+      for (col in intersect(c("Quota recommandé (kg/an)", "Quota révisé (kg/an)", "Taux révisé (%)",
+                              "Superficie (ha)", "Rendement de base (kg/ha)"), names(q)))
+        q[[col]] <- suppressWarnings(as.numeric(q[[col]]))
+      # Quota saisi : seulement s'il diffère du quota recommandé
+      q$.q_saisi <- ifelse(!is.na(q[["Quota révisé (kg/an)"]]) &
+                           !is.na(q[["Quota recommandé (kg/an)"]]) &
+                           q[["Quota révisé (kg/an)"]] != q[["Quota recommandé (kg/an)"]],
+                           q[["Quota révisé (kg/an)"]], NA_real_)
+      if (!("Justification" %in% names(q))) q$Justification <- ""
+      q$Justification[is.na(q$Justification)] <- ""
+      # L'onglet « Modèles » des anciens exports n'est plus lu (point 8)
+      list(q = q, n_ignores = n_ignores)
+    }, error = function(e) {
+      showNotification(paste("Reprise impossible :", conditionMessage(e)), type = "error",
+                       duration = 8)
+      NULL
+    })
+    session$sendCustomMessage("reinit_fichier", "import_quotas")
+    if (is.null(res)) return()
+    tab  <- quotas_enregistres_rv()
+    deja <- if (nrow(tab) > 0) res$q$cle %in% tab$cle else rep(FALSE, nrow(res$q))
+    nouv <- res$q[!deja, , drop = FALSE]
+    quotas_enregistres_rv(empiler(tab, nouv))
+    showNotification(paste0(nrow(nouv), " quota", if (nrow(nouv) > 1) "s", " repris",
+                            if (any(deja)) paste0(" ; ", sum(deja), " déjà dans la session (version de la session conservée)") else "",
+                            if (res$n_ignores > 0) paste0(" ; ", res$n_ignores, " ligne(s) d'espèce inconnue ignorée(s)") else "",
+                            "."), type = "message", duration = 6)
+  })
+
+  # Classeurs modèles (C1, étape 3) — deux liens chacun (panneau, page Information)
+  modele_pothal_handler <- function() downloadHandler(
+    filename = function() "Modele_RShiny_Potentiel_halieutique.xlsx",
+    content  = function(file)
+      writexl::write_xlsx(c(onglets_vides(MODELE_POTHAL), list(`Lisez-moi` = LISEZ_MOI_POTHAL)),
+                          path = file))
+  modele_exploit_handler <- function() downloadHandler(
+    filename = function() "Modele_PS_QuotaShiny.xlsx",
+    content  = function(file)
+      writexl::write_xlsx(c(onglets_vides(MODELE_EXPLOIT), list(`Lisez-moi` = LISEZ_MOI_EXPLOIT)),
+                          path = file))
+  output$dl_modele_pothal       <- modele_pothal_handler()
+  output$dl_modele_pothal_info  <- modele_pothal_handler()
+  output$dl_modele_exploit      <- modele_exploit_handler()
+  output$dl_modele_exploit_info <- modele_exploit_handler()
+
   # Export Excel des quotas enregistrés dans la session (2026-09).
-  # Dépendance : paquet writexl (léger, sans Java). Feuille « Quotas » : une
-  # ligne par lac et par espèce ; feuille « Notes » : définitions des colonnes.
+  # Dépendance : paquet writexl (léger, sans Java).
+  # Point 8 (2026-12-15), trois onglets :
+  #   - Résumé  : une ligne par quota, colonnes utiles aux partenaires. Le
+  #               quota révisé s'y appelle « Quota proposé » et le quota actuel
+  #               « Quota en vigueur » (Q9), pour éviter de les confondre ;
+  #   - Détails : toutes les colonnes (modèle de référence, taux, intrants et
+  #               sources, quotas des autres modèles), pour refaire le calcul.
+  #               C'est l'onglet que lit la reprise de session ;
+  #   - Notes   : définition des colonnes.
+  # L'onglet « Modèles » est retiré (Q10) : la colonne « Quotas des modèles
+  # (kg/an) » de l'onglet Détails le remplace.
+  COLONNES_RESUME <- c("Région" = "Région", "Territoire" = "Territoire", "Espèce" = "Espèce",
+                       "No lac" = "No lac", "Nom du lac" = "Nom du lac",
+                       "Superficie (ha)" = "Superficie (ha)",
+                       "Quota proposé (kg/an)" = "Quota révisé (kg/an)",
+                       "Quota en vigueur (kg/an)" = "Quota actuel (kg/an)",
+                       "Justification" = "Justification")
   output$dl_excel <- downloadHandler(
     filename = function() paste0("quotas_enregistres_", Sys.Date(), ".xlsx"),
     content = function(file) {
       tab <- quotas_enregistres_rv()
       if (nrow(tab) == 0) {
-        tab <- data.frame(Message = "Aucun quota enregistré dans cette session.")
+        vide   <- data.frame(Message = "Aucun quota enregistré dans cette session.")
+        resume <- vide; details <- vide
       } else {
-        tab <- tab[order(tab[["Espèce"]], tab[["No lac"]]), setdiff(names(tab), c("cle", ".taux")),
-                   drop = FALSE]
+        details <- tab[order(tab[["Espèce"]], tab[["No lac"]]),
+                       setdiff(names(tab), c("cle", ".q_saisi")), drop = FALSE]
+        # Quotas repris d'un ancien export : colonnes absentes complétées par NA
+        for (col in setdiff(unname(COLONNES_RESUME), names(details))) details[[col]] <- NA
+        resume <- details[, unname(COLONNES_RESUME), drop = FALSE]
+        names(resume) <- names(COLONNES_RESUME)
       }
       notes <- data.frame(
-        Colonne = c("Modèle de référence", "Rendement max. (kg/ha)", "Quota recommandé (kg/an)",
-                    "Taux révisé (%)", "Quota révisé (kg/an)", "Masse moyenne prélevée (kg/an)",
-                    "Succès moy. (n/j-p)", "Période exploitation"),
+        Colonne = c("Onglet Résumé", "Quota proposé (kg/an)", "Quota en vigueur (kg/an)",
+                    "Région", "Territoire",
+                    "Onglet Détails", "Modèle de référence", "Rendement de base (kg/ha)",
+                    "Taux recommandé (%)", "Quota recommandé (kg/an)", "Quotas des modèles (kg/an)",
+                    "Quota révisé (kg/an)", "Taux révisé (%)", "Justification",
+                    "Quota actuel (kg/an)", "Masse moyenne prélevée (kg/an)", "Succès moy. (n/j-p)",
+                    "Période exploitation", "Intrants (Prof. max à Camps/chalets)",
+                    "O2 : m sous 5 ppm ; T°/O2 : m inadéquats",
+                    "Date du profil", "Fenêtre climatique (ans)",
+                    "Données utilisées (modèle de référence)", "Version AquaQuota"),
         Définition = c(
+          "Une ligne par lac et par espèce, à partager avec les partenaires. Le détail du calcul est dans l'onglet Détails.",
+          "Nouveau quota proposé par le biologiste (quota révisé dans l'application).",
+          "Quota en vigueur au moment de l'enregistrement (quota actuel saisi dans l'application). Vide s'il n'a pas été saisi.",
+          "Région administrative du lac (onglet Lacs du classeur IFA).",
+          "Territoire du fichier d'exploitation (PS), quand ce fichier est chargé pour le même lac.",
+          "Toutes les colonnes de l'enregistrement, pour refaire le calcul. C'est l'onglet que lit « Reprendre des quotas exportés ».",
           "Modèle dont le rendement a servi au quota (le modèle recommandé, ou le suivant de la cascade s'il était indisponible).",
-          "Rendement maximal théorique du modèle de référence.",
-          paste0(PCT_RECOMMANDE, " % × rendement max. × superficie."),
-          "Taux choisi par le biologiste pour le quota révisé.",
-          "Taux choisi par le biologiste × maximum théorique du modèle de référence × superficie.",
+          "Valeur du modèle de référence : rendement maximal soutenu théorique (Lester, Shuter) ou rendement de pêche empirique (autres modèles).",
+          paste0(PCT_RECOMMANDE, " % pour un RMS théorique (« pretty good yield », Hilborn 2010) ; ",
+                 PCT_RENDEMENT, " % pour un rendement empirique ou un quota de départ."),
+          "Taux recommandé × rendement de base × superficie.",
+          "Quota recommandé de chaque modèle et de chaque grille régionale disponibles, chacun à son taux recommandé. « (référence) » marque le modèle de référence.",
+          "Quota choisi par le biologiste (kg/an). Égal au quota recommandé s'il n'a pas été modifié.",
+          "Quota révisé exprimé en % du rendement de base du modèle de référence × superficie (calculé, sans plafond).",
+          "Texte facultatif saisi sous le quota révisé.",
+          "Quota en vigueur saisi dans l'application.",
           "Moyenne annuelle de la masse récoltée estimée, sur les 5 dernières années disponibles du lac.",
-          "Moyenne des succès annuels (captures / effort) sur les mêmes années — chaque année pèse autant.",
-          "Années réellement couvertes : fenêtre de 5 ans se terminant à la dernière saison disponible ; les années sans donnée ne sont pas comblées."),
+          "Moyenne des succès annuels (captures / effort) sur les mêmes années ; chaque année pèse autant.",
+          "Années réellement couvertes : fenêtre de 5 ans se terminant à la dernière saison disponible ; les années sans donnée ne sont pas comblées.",
+          "Valeurs utilisées au moment de l'enregistrement, avec leur source. Vide quand l'intrant ne sert pas à l'espèce.",
+          "Omble : mètres comptés par lecture dans les 10 premiers mètres (ou jusqu'à la prof. max), la lecture de 0,5 m servant de surface. Voir la page Information.",
+          "Date de l'inventaire (profil) retenu pour la thermocline, l'O2 et le critère T°/O2.",
+          "Nombre d'années de la moyenne climatique, quand la T° de l'air vient d'Info-Climat.",
+          "Intrants du modèle de référence tels qu'affichés sous le tableau, avec leur source.",
+          "Version de l'application qui a produit la ligne."),
         check.names = FALSE, stringsAsFactors = FALSE)
-      writexl::write_xlsx(list(Quotas = tab, Notes = notes), path = file)
+      writexl::write_xlsx(list(`Résumé` = resume, `Détails` = details, Notes = notes), path = file)
       # Export fait : plus d'avertissement à la fermeture (jusqu'au prochain
       # enregistrement)
-      session$sendCustomMessage("quotas_non_exportes", 0L)
+      cles_non_exportees_rv(character(0))
     }
   )
 
@@ -6424,12 +7928,11 @@ server <- function(input, output, session) {
     sel_fen <- fenetre_rv()
     selecteur <- div(class = "d-flex align-items-center gap-2",
       tags$small(class = "text-muted fw-medium", "Années compilées :"),
-      radioButtons("tab2_fenetre", NULL,
-                   choices  = c("5 dernières"  = "5",
-                                "10 dernières" = "10",
-                                "20 dernières" = "20"),
-                   selected = if (!is.null(sel_fen)) sel_fen else "5",
-                   inline = TRUE)
+      selecteur_fenetre("tab2_fenetre",
+                        choix    = c("5 dernières"  = "5",
+                                     "10 dernières" = "10",
+                                     "20 dernières" = "20"),
+                        selected = if (!is.null(sel_fen)) sel_fen else "5")
     )
     if (is.null(df) || nrow(df) == 0) {
       return(tagList(
@@ -6442,16 +7945,29 @@ server <- function(input, output, session) {
 
     # Tendance : pente de Sen + Mann-Kendall
     #   - Couleur, flèche orientée et % : seulement si significatif (p<0.05) ET ampleur ≥5%
-    #   - Sinon : flèche grise neutre SANS pourcentage
+    #   - Sinon : aucun symbole (point 10, 2026-12-15 ; la flèche grise « → »
+    #     se lisait comme « stable » alors qu'elle voulait dire « aucune
+    #     tendance détectable »)
+    # Point 10 : la tendance se calcule TOUJOURS sur les 10 dernières années
+    # (df_tend), peu importe la fenêtre des moyennes, avec au moins
+    # N_MIN_TENDANCE années de données. Avec 4 années, le p-value de
+    # Mann-Kendall ne descend jamais sous 0,089 ; avec 5, il faut une série
+    # qui monte ou baisse chaque année (p minimal 0,028). Avec 6 années, le p
+    # minimal est 0,0085. Constat sur R04 et R08 : une flèche pour 2 % des
+    # séries sur 5 ans, contre 10 % sur 10 ans.
+    N_MIN_TENDANCE <- 6L
+    df_tend <- tryCatch(
+      appliquer_fenetre(ajouter_indicateurs(exploit_edited_rv(), sup_exploit()), "10"),
+      error = function(e) NULL)
     strip_trend <- function(annee, vals, inv = FALSE) {
       ok    <- !is.na(annee) & !is.na(vals)
       annee <- annee[ok]; vals <- vals[ok]
       neutre <- list(
-        arrow  = span(style = "color:#9DA3A9; font-weight:700; font-size:13px; margin-left:4px;", "→"),
+        arrow  = NULL,
         border = "border-left:3px solid #DEE2E6;",
         montre = FALSE
       )
-      if (length(vals) < 4L) return(neutre)
+      if (length(vals) < N_MIN_TENDANCE) return(neutre)
       moy <- mean(vals)
       if (moy == 0) return(neutre)
       pente <- sens_slope(annee, vals)
@@ -6491,8 +8007,13 @@ server <- function(input, output, session) {
       list(nom = "Rendement",     vals = df$rendement_obs,   val = mean(df$rendement_obs,  na.rm=TRUE), fmt = fmt2, unit = "kg/ha",   inv = FALSE)
     )
 
+    cols_ind <- c("Nb captures" = "nb_captures", "Effort" = "effort_jp",
+                  "Masse totale" = "masse_totale_kg", "Succès" = "succes",
+                  "Pression" = "pression", "Rendement" = "rendement_obs")
     cards <- lapply(indicateurs, function(ind) {
-      tr <- strip_trend(df$annee, ind$vals, inv = if (!is.null(ind$inv)) ind$inv else FALSE)
+      vals_t <- if (!is.null(df_tend)) df_tend[[cols_ind[[ind$nom]]]] else NULL
+      tr <- if (is.null(vals_t)) list(arrow = NULL, border = "border-left:3px solid #DEE2E6;")
+            else strip_trend(df_tend$annee, vals_t, inv = if (!is.null(ind$inv)) ind$inv else FALSE)
       div(class = "kpi-strip-card",
           style = if (!is.null(tr)) tr$border else "border-left:3px solid #DEE2E6;",
         div(class = "kpi-eyebrow mb-1", ind$nom),
@@ -6507,9 +8028,12 @@ server <- function(input, output, session) {
     contexte_tip <- paste0(
       "Moyennes calculées sur ", n, " année", if (n > 1) "s" else "",
       " (", min(df$annee), "–", max(df$annee), "), selon la fenêtre choisie. ",
-      "Tendance : pente de Sen, significativité par test de Mann-Kendall (p < 0,05). ",
-      "Une flèche colorée avec pourcentage n'apparaît que si la tendance est significative ",
-      "et d'ampleur ≥ 5 % ; sinon une flèche grise neutre indique l'absence de tendance fiable."
+      "Tendance : toujours calculée sur les 10 dernières années, avec au moins ",
+      N_MIN_TENDANCE, " années de données, quelle que soit la fenêtre des moyennes. Pente ",
+      "de Sen, significativité par le test de Mann-Kendall (p < 0,05). Une flèche colorée ",
+      "avec pourcentage apparaît seulement si la tendance est significative et d'au moins ",
+      "5 %/an. Sans flèche : aucune tendance détectée, ce qui ne veut pas dire que ",
+      "l'indicateur est stable."
     )
 
     tagList(
@@ -6567,7 +8091,7 @@ server <- function(input, output, session) {
       # Graphique 1 : rendement observé vs Lester (Lester seul, pas de sélecteur)
       div(class = "graph-card",
         div(class = "d-flex justify-content-between align-items-center mb-2",
-          tags$strong("Rendement observé vs maximum théorique (modèle de référence)"),
+          tags$strong("Rendement observé vs rendement de base (modèle de référence)"),
           tags$button(
             class   = "btn btn-sm btn-link p-0 text-muted",
             style   = "text-decoration:none; font-size:12px;",
@@ -6695,7 +8219,7 @@ server <- function(input, output, session) {
       DT::formatStyle(columns = 6, color = "#7F8C8D", fontStyle = "italic") %>%
       # Masse estimée sur moins de SEUIL_N_PESES poissons pesés : orange italique
       DT::formatStyle(columns = 5, valueColumns = 8,
-                      color     = DT::styleEqual(1, "#A86E08"),
+                      color     = DT::styleEqual(1, "#8A5A00"),
                       fontStyle = DT::styleEqual(1, "italic"))
   })
 
@@ -6732,19 +8256,20 @@ server <- function(input, output, session) {
     graph_annees_rv(sel)
   }, ignoreInit = TRUE)
 
-  # Fenêtre temporelle (partagée onglets 1 & 2) → pilote UNIQUEMENT les KPI
-  observeEvent(input$tab2_fenetre, {
-    if (!identical(fenetre_rv(), input$tab2_fenetre)) fenetre_rv(input$tab2_fenetre)
-  }, ignoreInit = TRUE)
+  # Fenêtre temporelle (partagée onglets 1 & 2) → pilote UNIQUEMENT les KPI.
+  # Point 4 (2026-12-15) : un seul événement, émis par un clic dans l'un ou
+  # l'autre sélecteur (selecteur_fenetre()). fenetre_rv() reste la seule
+  # source de vérité ; les sélecteurs ne sont plus des inputs.
+  observeEvent(input$fenetre_choisie, {
+    v <- as.character(input$fenetre_choisie)
+    if (v %in% c("5", "10", "20") && !identical(fenetre_rv(), v)) fenetre_rv(v)
+  })
 
-  observeEvent(input$kpi_obs_n, {
-    if (!identical(fenetre_rv(), input$kpi_obs_n)) fenetre_rv(input$kpi_obs_n)
-  }, ignoreInit = TRUE)
-
-  # Resynchronise les deux sélecteurs quand la fenêtre change (peu importe la source)
+  # Coche la bonne valeur dans tous les sélecteurs affichés, y compris celui
+  # d'un onglet caché (sortie suspendue, donc pas encore recréée). Le message
+  # ne produit aucun événement : rien ne revient au serveur.
   observeEvent(fenetre_rv(), {
-    updateRadioButtons(session, "tab2_fenetre", selected = fenetre_rv())
-    updateRadioButtons(session, "kpi_obs_n",    selected = fenetre_rv())
+    session$sendCustomMessage("fenetre_sync", fenetre_rv())
   }, ignoreInit = TRUE)
 
   # ---------------------------------------------------------------------------
@@ -6775,10 +8300,18 @@ server <- function(input, output, session) {
     etiquettes <- ifelse(!is.na(lacs$nomlac) & nzchar(lacs$nomlac),
                          paste0(lacs$nolac, " \u2014 ", lacs$nomlac), lacs$nolac)
     div(class = "champ",
-      selectInput("lac_select", "Lac (no \u2014 nom)",
+      selectizeInput("lac_select", "Lac (no \u2014 nom)",
                   choices  = c("— Choisir —" = "", setNames(lacs$nolac, etiquettes)),
                   selected = isolate(lac_courant_rv()),
-                  width    = "100%"))
+                  width    = "100%",
+                  # Point 5 (2026-12-15) : avec un lac déjà choisi, taper un
+                  # numéro ne faisait rien (selectize bloque la saisie quand le
+                  # choix unique est rempli). À l'ouverture de la liste, le
+                  # choix est vidé sans prévenir Shiny ; si la liste se ferme
+                  # sans nouveau choix, le lac précédent revient.
+                  options  = list(
+                    onDropdownOpen  = I("function() { this._lacAvant = this.getValue(); this.clear(true); }"),
+                    onDropdownClose = I("function() { if (!this.getValue() && this._lacAvant) this.setValue(this._lacAvant, true); }"))))
   })
 
   # Réinitialisation complète des champs (changement de lac, effacement)
@@ -6930,7 +8463,7 @@ server <- function(input, output, session) {
   sup_exploit <- reactive({
     corr <- correspondance_lacs()
     if (corr %in% c("identique", "non_verifiable"))
-      return(if (!is.na(input$sup) && input$sup > 0) input$sup else NA_real_)
+      return(if (isTruthy(input$sup) && input$sup > 0) input$sup else NA_real_)
     if (corr == "aucun") return(NA_real_)
     pb <- tryCatch(pothal_brut(), error = function(e) NULL)
     if (is.null(pb) || !all(c("nolac", "sup") %in% names(pb$lacs))) return(NA_real_)
@@ -6980,10 +8513,13 @@ server <- function(input, output, session) {
 
   output$save_params_ui <- renderUI({
     req(isTruthy(input$no_lac))
-    div(class = "mt-1",
+    div(class = "mb-3",
       actionButton("btn_save_params",
-                   label = "Mémoriser les valeurs de ce lac (session en cours)",
-                   class = "btn btn-sm btn-outline-primary w-100")
+                   label = "Garder les valeurs saisies pour ce lac",
+                   class = "btn btn-sm btn-outline-secondary w-100",
+                   title = paste0("Conserve les valeurs du panneau pour ce lac pendant la session : ",
+                                  "elles reviennent si on rechoisit le lac. N'enregistre pas de ",
+                                  "quota (voir « Enregistrer ce quota »)."))
     )
   })
 
@@ -7076,12 +8612,15 @@ server <- function(input, output, session) {
       ggplot(df, aes(x = annee, y = rendement_obs)) +
       geom_line(color = pal$accent, linewidth = 0.9) +
       geom_point(aes(text = paste0("Année : ", annee, "<br>",
-                                   "Rendement obs. : ", round(rendement_obs, 2), " kg/ha")),
+                                   "Rendement obs. : ", fmt_nb(rendement_obs, 2), " kg/ha")),
                  color = pal$primaire, size = 2.8) +
-      labs(x = NULL, y = "Rendement (kg/ha)") +
+      # Titre de l'axe Y : annotation horizontale ajoutée après ggplotly (2026-12-16)
+      labs(x = NULL, y = NULL) +
       scale_x_continuous(breaks = scales::pretty_breaks()) +
+      scale_y_continuous(labels = etiquettes_fr) +
       theme_minimal(base_size = 13) +
       theme(panel.grid.minor = element_blank(),
+            panel.grid.major = element_line(colour = COULEUR_GRILLE, linewidth = 0.4),
             plot.margin = margin(6, 12, 4, 4))
     )
 
@@ -7097,7 +8636,7 @@ server <- function(input, output, session) {
 
       if (has_ref) {
         val_ref    <- ref$val
-        lbl_ref    <- paste0(ref$nom, " — max. (", round(val_ref, 1), " kg/ha)")
+        lbl_ref    <- paste0(ref$nom, " (", fmt_nb(val_ref, 1), " kg/ha)")
         df_ref_line <- data.frame(x = c(x_min, x_max), y = val_ref, serie = lbl_ref)
         color_vals[lbl_ref] <- pal$primaire
         p <- p +
@@ -7111,7 +8650,7 @@ server <- function(input, output, session) {
           rv   <- reg_vals_p[i]
           nm   <- reg_noms_p[i]
           col  <- pal_reg_p[((i - 1L) %% length(pal_reg_p)) + 1L]
-          lbl  <- paste0(nm, " (", round(rv, 2), " kg/ha)")
+          lbl  <- paste0(nm, " (", fmt_nb(rv, 2), " kg/ha)")
           df_r <- data.frame(x = c(x_min, x_max), y = rv, serie = lbl)
           color_vals[lbl] <- col
           p <- p + geom_line(data = df_r,
@@ -7139,10 +8678,17 @@ server <- function(input, output, session) {
 
     gp <- plotly::ggplotly(p, tooltip = "text") %>%
       plotly::layout(
-        yaxis     = list(range = c(0, y_hi), autorange = FALSE),
+        yaxis     = list(range = c(0, y_hi), autorange = FALSE, gridcolor = COULEUR_GRILLE,
+                         tickfont = list(size = TAILLE_AXES_GRAPHIQUES)),
+        xaxis     = list(gridcolor = COULEUR_GRILLE,
+                         tickfont = list(size = TAILLE_AXES_GRAPHIQUES)),
         legend    = list(orientation = "h", y = -0.22, x = 0.5, xanchor = "center"),
         hovermode = "x unified",
-        font      = list(family = "sans-serif", size = 13)
+        font      = list(family = POLICE_GRAPHIQUES, size = 13),
+        # Virgule décimale et espace des milliers (axes, infobulles plotly)
+        separators  = ", ",
+        annotations = list(titre_axe("Rendement (kg/ha)")),
+        margin      = list(t = 30)
       )
     # ggplotly, avec un mapping color + fill simultané, nomme les traces
     # « (label,1) » : parenthèses d'enrobage + indice de groupe interne.
@@ -7164,9 +8710,9 @@ server <- function(input, output, session) {
   # Mention sous le graphique 1 : pourquoi la ligne du maximum est absente (B7)
   output$note_plot_rendement <- renderUI({
     msg <- if (identical(correspondance_lacs(), "different"))
-      "Maximum théorique non affiché : le lac d'exploitation n'est pas celui du calcul."
+      "Rendement de base non affiché : le lac d'exploitation n'est pas celui du calcul."
     else if (!isTRUE(calc_valide_rv()))
-      "Lancer le calcul (onglet Rendement théorique) pour afficher le maximum théorique."
+      "Lancer le calcul (onglet Rendement et quota) pour afficher le rendement de base."
     if (!is.null(msg)) tags$small(class = "text-muted fst-italic d-block mt-1", msg)
   })
 
@@ -7197,16 +8743,17 @@ server <- function(input, output, session) {
       plotly::layout(
         # Pas automatique (2026-09-29) : dtick = 1 étiquetait chaque année,
         # illisible au-delà d'une quinzaine d'années
-        xaxis  = list(title = "", tickformat = "d", ticks = "outside"),
-        yaxis  = list(title     = "Pression de pêche (j-p/ha)",
-                      titlefont = list(color = pal$accent),
-                      tickfont  = list(color = pal$accent),
+        xaxis  = list(title = "", tickformat = "d", ticks = "outside", gridcolor = COULEUR_GRILLE,
+                      tickfont = list(size = TAILLE_AXES_GRAPHIQUES)),
+        # Titres des deux axes Y : annotations horizontales (2026-12-16)
+        yaxis  = list(title     = "",
+                      tickfont  = list(color = pal$accent, size = TAILLE_AXES_GRAPHIQUES),
                       tickcolor = pal$accent,
                       linecolor = pal$accent,
                       zeroline  = FALSE,
+                      gridcolor = COULEUR_GRILLE,
                       range     = c(0, max(df$pression, na.rm = TRUE) * 1.30)),
-        yaxis2 = list(title          = "Succès (poissons/j-p)",
-                      titlefont      = list(color = pal$serie2),
+        yaxis2 = list(title          = "",
                       overlaying     = "y", side = "right",
                       anchor         = "x",
                       color          = pal$serie2,
@@ -7216,18 +8763,21 @@ server <- function(input, output, session) {
                       linecolor      = pal$serie2,
                       linewidth      = 2,
                       showticklabels = TRUE,
-                      tickfont       = list(color = pal$serie2, size = 12),
+                      tickfont       = list(color = pal$serie2, size = TAILLE_AXES_GRAPHIQUES),
                       tickcolor      = pal$serie2,
                       tickmode       = "auto",
                       rangemode      = "tozero",
                       range          = c(0, max(df$succes, na.rm = TRUE) * 1.30)),
         legend        = list(orientation = "h", y = -0.32, x = 0.5, xanchor = "center",
                              yanchor = "top"),
-        margin        = list(r = 65, b = 80),
+        margin        = list(r = 65, b = 80, t = 30),
         hovermode     = "x unified",
         plot_bgcolor  = "white",
         paper_bgcolor = "white",
-        font          = list(family = "sans-serif", size = 13)
+        font          = list(family = POLICE_GRAPHIQUES, size = 13),
+        separators    = ", ",   # virgule décimale (axes et %{y:.2f} des infobulles)
+        annotations   = list(titre_axe("Pression de pêche (j-p/ha)", "gauche", pal$accent),
+                             titre_axe("Succès (poissons/j-p)", "droite", pal$serie2))
       )
   })
 
@@ -7253,7 +8803,7 @@ server <- function(input, output, session) {
     txt_fen   <- if (tout_fen) "toutes les années" else paste0(n_fen, " dern. années")
     label_moy <- if (is.na(moy_3ans)) paste0("Aucune masse (", txt_fen, ")")
                  else paste0("Moy. ", txt_fen, " (", min(an_fen), "–", max(an_fen),
-                             ") : ", round(moy_3ans), " g")
+                             ") : ", fmt_int(moy_3ans), " g")
 
     y_nudge_m <- diff(range(df$masse_moy_g, na.rm = TRUE)) * 0.06
     if (!is.finite(y_nudge_m) || y_nudge_m == 0) y_nudge_m <- 5
@@ -7262,12 +8812,15 @@ server <- function(input, output, session) {
       ggplot(df, aes(x = annee, y = masse_moy_g)) +
       geom_line(color = pal$accent, linewidth = 0.9) +
       geom_point(aes(text = paste0("Année : ", annee, "<br>",
-                                   "Masse moy. : ", round(masse_moy_g, 0), " g")),
+                                   "Masse moy. : ", fmt_int(masse_moy_g), " g")),
                  color = pal$primaire, size = 2.8) +
       scale_x_continuous(breaks = scales::pretty_breaks()) +
-      labs(x = NULL, y = "Masse moy. (g)") +
+      scale_y_continuous(labels = etiquettes_fr) +
+      # Titre de l'axe Y : annotation horizontale ajoutée après ggplotly (2026-12-16)
+      labs(x = NULL, y = NULL) +
       theme_minimal(base_size = 13) +
       theme(panel.grid.minor = element_blank(),
+            panel.grid.major = element_line(colour = COULEUR_GRILLE, linewidth = 0.4),
             plot.margin      = margin(6, 12, 4, 4),
             legend.position  = "bottom",
             legend.text      = element_text(size = 9))
@@ -7290,10 +8843,16 @@ server <- function(input, output, session) {
 
     plotly::ggplotly(p, tooltip = "text") %>%
       plotly::layout(
-        yaxis     = list(range = c(m_lo, m_hi)),
+        yaxis     = list(range = c(m_lo, m_hi), gridcolor = COULEUR_GRILLE,
+                         tickfont = list(size = TAILLE_AXES_GRAPHIQUES)),
+        xaxis     = list(gridcolor = COULEUR_GRILLE,
+                         tickfont = list(size = TAILLE_AXES_GRAPHIQUES)),
         legend    = list(orientation = "h", y = -0.18, x = 0.5, xanchor = "center"),
         hovermode = "x unified",
-        font      = list(family = "sans-serif", size = 13)
+        font      = list(family = POLICE_GRAPHIQUES, size = 13),
+        separators  = ", ",   # espace des milliers sur l'axe (« 1 600 »)
+        annotations = list(titre_axe("Masse moy. (g)")),
+        margin      = list(t = 30)
       )
   })
 }
