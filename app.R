@@ -235,6 +235,10 @@
 #     (21432) et Capri (90026), R04. Aucun calcul modifié.
 #   - Version 1.0 datée du 2026-12-17, jour de la publication sur Posit Connect
 #     Cloud (DATE_VERSION_APP).
+#   - Tableau des modèles vide (avant le calcul) : escape = FALSE, comme le
+#     tableau complet ; la balise de la pastille « recommandé » s'affichait.
+#   - Référence et page Information : « Valin-Gélinas » sans nom d'autrice ni
+#     mention « communication 2026 ».
 # =============================================================================
 
 library(shiny)
@@ -610,9 +614,9 @@ REFERENCES <- list(
                       "pourvoiries du Saguenay–Lac-Saint-Jean (30 juillet 1998). Source de la borne de ",
                       "25,9 m de profondeur moyenne."),
        url = ""),
-  list(texte = paste0("Gélinas, N. Méthode Valin modifiée pour l'omble de fontaine : réduction ",
+  list(texte = paste0("Valin-Gélinas. Méthode Valin modifiée pour l'omble de fontaine : réduction ",
                       "selon l'épaisseur d'eau à moins de 18 °C et à au moins 5 ppm d'oxygène. ",
-                      "Méthode régionale non publiée (communication 2026)."),
+                      "Méthode régionale non publiée."),
        url = ""),
   list(texte = paste0("Vaillancourt, P.G. et J. Boivin (2000). Méthodes utilisées pour déterminer ",
                       "les quotas de départ des lacs à omble de fontaine, Saguenay–Lac-Saint-Jean."),
@@ -939,7 +943,7 @@ detect_o2_sous_5ppm <- function(profil, prof_max) {
 #' d'eau qui NE remplit PAS les deux critères à la fois, dans les 10 premiers
 #' mètres (ou 0 à prof. max si le lac fait 10 m ou moins).
 #'
-#' Critère d'habitat adéquat (N. Gélinas, méthode régionale non publiée) :
+#' Critère d'habitat adéquat (Valin-Gélinas, méthode régionale non publiée) :
 #' température < 18 °C ET oxygène >= 5 ppm. Une tranche est inadéquate dès
 #' qu'elle échoue à au moins un des deux critères (eau trop chaude, ou trop
 #' pauvre en oxygène). Seuil de l'oxygène : convention de Valin (5 ppm pile
@@ -2341,7 +2345,7 @@ calc_valin_vaillancourt_omble <- function(Dmn_seule, grp, pH = NA, o2_pct_reduct
 
 # -----------------------------------------------------------------------------
 # Valin-Gélinas -- Omble de fontaine (méthode régionale non publiée,
-#   N. Gélinas ; ajoutée le 2026-12-14, comparaison seulement)
+#   ajoutée le 2026-12-14, comparaison seulement)
 #
 #   Identique à Valin 1995 (base Vézina, espèces, pH, tributaire, chalets),
 #   sauf l'étape de l'oxygène : la réduction porte sur l'épaisseur d'eau qui ne
@@ -7387,6 +7391,11 @@ server <- function(input, output, session) {
         check.names     = FALSE
       )
       return(DT::datatable(df_empty,
+        # 2026-12-17 : la pastille « recommandé » de label_mod() est du HTML,
+        # comme dans le tableau complet ; sans escape = FALSE, la balise
+        # <span class='pastille-mod'> s'affichait en texte avant le calcul.
+        # Contenu tiré du registre des modèles seulement (aucune saisie).
+        escape    = FALSE,
         container = sketch,
         # Pas de sélection de ligne (2026-09 v4) : un clic ne surligne plus la
         # ligne en bleu ; seules les cases « Comparer » sont interactives.
@@ -7446,7 +7455,7 @@ server <- function(input, output, session) {
       "Intrants : profondeur moyenne, espèces présentes."
     )
     tt_gelinas <- paste0(
-      "Valin-Gélinas (méthode régionale non publiée, N. Gélinas). Même cascade que Valin 1995, sauf l'étape de l'oxygène : ",
+      "Valin-Gélinas (méthode régionale non publiée). Même cascade que Valin 1995, sauf l'étape de l'oxygène : ",
       "la réduction porte sur l'épaisseur d'eau qui ne remplit pas les deux critères à la fois (T < 18 °C et O\u2082 \u2265 5 ppm), ",
       "dans les 10 premiers mètres ou de 0 à la prof. max, mètres comptés par lecture comme pour Valin. Méthode régionale : jamais référence d'office, mais le quota révisé peut s'en inspirer. ",
       "Sensible à la date du profil (critère de 18 °C). Intrants : profondeur moyenne, espèces présentes, profil de température et d'oxygène.")
